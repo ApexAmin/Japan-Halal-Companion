@@ -275,7 +275,29 @@
         @keyframes wxPop { from { opacity: 0; transform: translateY(14px) scale(.95); } to { opacity: 1; transform: none; } }
         #weatherForecastModal:not(.hidden) { animation: wxFade .2s ease-out; }
         #weatherForecastModal:not(.hidden) > div { animation: wxPop .26s cubic-bezier(.2, .9, .3, 1); }
-        .konbini-scroll { max-height: 56dvh; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+        .konbini-scroll { max-height: 50dvh; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: #f08aa8 transparent; }
+        .konbini-scroll::-webkit-scrollbar { width: 6px; }
+        .konbini-scroll::-webkit-scrollbar-thumb { background: #f08aa8; border-radius: 9999px; }
+        /* inset "window" that holds the scrollable product list */
+        .konbini-window { border-radius: 16px; overflow: hidden; border: 1px solid #f3a6bd; background: #fff8fa; box-shadow: inset 0 2px 8px rgba(190, 18, 60, .12); }
+        .konbini-window-bar { display: flex; align-items: center; gap: 8px; padding: 7px 12px; background: #ffe9ef; border-bottom: 1px solid #f3a6bd; font-size: 11px; font-weight: 800; color: #9f1239; }
+        .konbini-window-title { flex: 1; letter-spacing: .04em; text-transform: uppercase; }
+        .konbini-window-count { font-weight: 700; opacity: .75; }
+        .konbini-dots { display: inline-flex; gap: 4px; }
+        .konbini-dots i { width: 8px; height: 8px; border-radius: 9999px; background: #e11d48; }
+        .konbini-dots i:nth-child(2) { background: #f9a8b8; }
+        .konbini-dots i:nth-child(3) { background: #0f4c2f; }
+        body.app-dark .konbini-window { background: #140b11; border-color: #5a2a3d; box-shadow: inset 0 2px 8px rgba(0, 0, 0, .5); }
+        body.app-dark .konbini-window-bar { background: #261620; border-color: #5a2a3d; color: #f9a8c0; }
+        /* Konbini panel: stronger sakura-pink surface, white cards on top */
+        .konbini-panel { position: relative; overflow: hidden; }
+        .konbini-panel::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .3; background: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20160%20160'%3E%3Cpath%20d='M160%2018%20Q115%2055%2070%20125'%20stroke='%239f6b5a'%20stroke-width='2.2'%20fill='none'%20stroke-linecap='round'/%3E%3Cg%20transform='translate%28112%2C52%29%20rotate%2810%29%20scale%283.4%29'%3E%3Cpath%20d='M0%2C-10%20C5%2C-10%208%2C-4%200%2C0%20C-8%2C-4%20-5%2C-10%200%2C-10%20Z'%20transform='rotate%280%29'%20fill='%23f472a0'/%3E%3Cpath%20d='M0%2C-10%20C5%2C-10%208%2C-4%200%2C0%20C-8%2C-4%20-5%2C-10%200%2C-10%20Z'%20transform='rotate%2872%29'%20fill='%23f472a0'/%3E%3Cpath%20d='M0%2C-10%20C5%2C-10%208%2C-4%200%2C0%20C-8%2C-4%20-5%2C-10%200%2C-10%20Z'%20transform='rotate%28144%29'%20fill='%23f472a0'/%3E%3Cpath%20d='M0%2C-10%20C5%2C-10%208%2C-4%200%2C0%20C-8%2C-4%20-5%2C-10%200%2C-10%20Z'%20transform='rotate%28216%29'%20fill='%23f472a0'/%3E%3Cpath%20d='M0%2C-10%20C5%2C-10%208%2C-4%200%2C0%20C-8%2C-4%20-5%2C-10%200%2C-10%20Z'%20transform='rotate%28288%29'%20fill='%23f472a0'/%3E%3Ccircle%20r='1.6'%20fill='%23be123c'/%3E%3C/g%3E%3Cg%20transform='translate%2878%2C100%29%20rotate%2835%29%20scale%282.8%29'%3E%3Cpath%20d='M0%2C-10%20C5%2C-10%208%2C-4%200%2C0%20C-8%2C-4%20-5%2C-10%200%2C-10%20Z'%20transform='rotate%280%29'%20fill='%23f472a0'/%3E%3Cpath%20d='M0%2C-10%20C5%2C-10%208%2C-4%200%2C0%20C-8%2C-4%20-5%2C-10%200%2C-10%20Z'%20transform='rotate%2872%29'%20fill='%23f472a0'/%3E%3Cpath%20d='M0%2C-10%20C5%2C-10%208%2C-4%200%2C0%20C-8%2C-4%20-5%2C-10%200%2C-10%20Z'%20transform='rotate%28144%29'%20fill='%23f472a0'/%3E%3Cpath%20d='M0%2C-10%20C5%2C-10%208%2C-4%200%2C0%20C-8%2C-4%20-5%2C-10%200%2C-10%20Z'%20transform='rotate%28216%29'%20fill='%23f472a0'/%3E%3Cpath%20d='M0%2C-10%20C5%2C-10%208%2C-4%200%2C0%20C-8%2C-4%20-5%2C-10%200%2C-10%20Z'%20transform='rotate%28288%29'%20fill='%23f472a0'/%3E%3Ccircle%20r='1.6'%20fill='%23be123c'/%3E%3C/g%3E%3Cg%20transform='translate%28140%2C92%29%20rotate%28-20%29%20scale%282.2%29'%3E%3Cpath%20d='M0%2C-10%20C5%2C-10%208%2C-4%200%2C0%20C-8%2C-4%20-5%2C-10%200%2C-10%20Z'%20transform='rotate%280%29'%20fill='%23f472a0'/%3E%3Cpath%20d='M0%2C-10%20C5%2C-10%208%2C-4%200%2C0%20C-8%2C-4%20-5%2C-10%200%2C-10%20Z'%20transform='rotate%2872%29'%20fill='%23f472a0'/%3E%3Cpath%20d='M0%2C-10%20C5%2C-10%208%2C-4%200%2C0%20C-8%2C-4%20-5%2C-10%200%2C-10%20Z'%20transform='rotate%28144%29'%20fill='%23f472a0'/%3E%3Cpath%20d='M0%2C-10%20C5%2C-10%208%2C-4%200%2C0%20C-8%2C-4%20-5%2C-10%200%2C-10%20Z'%20transform='rotate%28216%29'%20fill='%23f472a0'/%3E%3Cpath%20d='M0%2C-10%20C5%2C-10%208%2C-4%200%2C0%20C-8%2C-4%20-5%2C-10%200%2C-10%20Z'%20transform='rotate%28288%29'%20fill='%23f472a0'/%3E%3Ccircle%20r='1.6'%20fill='%23be123c'/%3E%3C/g%3E%3Cpath%20d='M0%2C-10%20C5%2C-10%208%2C-4%200%2C0%20C-8%2C-4%20-5%2C-10%200%2C-10%20Z'%20transform='translate%2860%2C40%29%20rotate%2870%29%20scale%281.4%29'%20fill='%23f9a8b8'/%3E%3Cpath%20d='M0%2C-10%20C5%2C-10%208%2C-4%200%2C0%20C-8%2C-4%20-5%2C-10%200%2C-10%20Z'%20transform='translate%2830%2C90%29%20rotate%28-40%29%20scale%281.1%29'%20fill='%23f9a8b8'/%3E%3C/svg%3E") no-repeat right -22px top -22px / 130px; }
+        .konbini-panel > * { position: relative; }
+        body:not(.app-dark) .konbini-panel { background: linear-gradient(160deg, #ffe0ea 0%, #ffcfdd 55%, #ffeef3 100%); border-color: #f7a1bb; border-top: 4px solid #e11d48; box-shadow: 0 14px 32px -18px rgba(190, 18, 60, .5); }
+        body:not(.app-dark) .konbini-panel #konbiniHeading { color: #9f1239; }
+        body:not(.app-dark) .konbini-panel .theme-subcard { background: #ffffff; border-color: #f9c4d4; }
+        body.app-dark .konbini-panel { background-image: linear-gradient(160deg, #2c1620 0%, #1d0f17 100%); border-color: #6b2f45; border-top: 4px solid #e11d48; }
+        body.app-dark .konbini-panel::before { opacity: .18; }
         @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
     </style>
 </head>
@@ -517,7 +539,7 @@
             </div>
 
             <!-- Konbini Halal-Friendly Guide & Custom List -->
-            <div class="bg-white border border-rose-200 p-4 shadow-sm space-y-3">
+            <div class="konbini-panel bg-white border border-rose-200 p-4 shadow-sm space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <div>
                         <h2 id="konbiniHeading" class="text-base font-extrabold text-rose-950">Konbini Food Guide</h2>
@@ -542,8 +564,14 @@
                 </div>
 
                 <!-- Product Cards Container -->
-                <p id="konbiniCount" class="text-[10px] font-bold text-rose-800/70"></p>
-                <div id="konbiniListContainer" class="konbini-scroll grid grid-cols-1 md:grid-cols-2 gap-3 overflow-y-auto pr-1"></div>
+                <div class="konbini-window">
+                    <div class="konbini-window-bar">
+                        <span class="konbini-dots"><i></i><i></i><i></i></span>
+                        <span class="konbini-window-title">Products</span>
+                        <span id="konbiniCount" class="konbini-window-count"></span>
+                    </div>
+                    <div id="konbiniListContainer" class="konbini-scroll grid grid-cols-1 md:grid-cols-2 gap-3 overflow-y-auto p-3"></div>
+                </div>
             </div>
         </section>
 
