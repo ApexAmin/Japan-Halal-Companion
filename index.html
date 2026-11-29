@@ -256,7 +256,7 @@
         body button:not([class*="rounded"]), body input:not([class*="rounded"]), body select:not([class*="rounded"]), body textarea, body a.text-center { border-radius: 12px; }
         body [class*="uppercase"][class*="px-"], body .konbini-filter-btn { border-radius: 9999px; }
         body .map-cat-btn { border-radius: 14px; padding-block: 0.8rem; }
-        #placeSearchInput { padding-left: 34px; background: #fff url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23be123c'%20stroke-width='2.2'%20stroke-linecap='round'%3E%3Ccircle%20cx='11'%20cy='11'%20r='7'/%3E%3Cpath%20d='M20%2020l-3.5-3.5'/%3E%3C/svg%3E") no-repeat 11px center / 15px; }
+        #placeSearchInput, #konbiniSearchInput { padding-left: 34px; background: #fff url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23be123c'%20stroke-width='2.2'%20stroke-linecap='round'%3E%3Ccircle%20cx='11'%20cy='11'%20r='7'/%3E%3Cpath%20d='M20%2020l-3.5-3.5'/%3E%3C/svg%3E") no-repeat 11px center / 15px; }
         #openScanChoiceBtn { border-radius: 16px; padding-block: 1.05rem; background-image: linear-gradient(135deg, #e11d48, #be123c); }
         #toastBanner { border-radius: 9999px; }
         @media (max-width: 640px) {
@@ -275,6 +275,7 @@
         @keyframes wxPop { from { opacity: 0; transform: translateY(14px) scale(.95); } to { opacity: 1; transform: none; } }
         #weatherForecastModal:not(.hidden) { animation: wxFade .2s ease-out; }
         #weatherForecastModal:not(.hidden) > div { animation: wxPop .26s cubic-bezier(.2, .9, .3, 1); }
+        .konbini-scroll { max-height: 56dvh; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
         @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
     </style>
 </head>
@@ -527,6 +528,11 @@
                     </button>
                 </div>
 
+                <div class="flex gap-2">
+                    <input id="konbiniSearchInput" type="search" oninput="setKonbiniQuery(this.value)" placeholder="Search products..." class="flex-1 min-w-0 px-3 py-2 text-xs border border-rose-200 bg-white focus:outline-none focus:border-crimson-600">
+                    <button id="konbiniSortBtn" type="button" onclick="cycleKonbiniSort()" class="px-3 py-2 text-xs font-bold bg-rose-50 text-rose-900 border border-rose-200 whitespace-nowrap active:scale-95 transition">Sort: Default</button>
+                </div>
+
                 <!-- Filter by Status -->
                 <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                     <button type="button" data-kfilter="all" onclick="setKonbiniFilter('all')" class="konbini-filter-btn px-3 py-1 text-xs font-bold bg-rose-950 text-white">All</button>
@@ -536,7 +542,8 @@
                 </div>
 
                 <!-- Product Cards Container -->
-                <div id="konbiniListContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                <p id="konbiniCount" class="text-[10px] font-bold text-rose-800/70"></p>
+                <div id="konbiniListContainer" class="konbini-scroll grid grid-cols-1 md:grid-cols-2 gap-3 overflow-y-auto pr-1"></div>
             </div>
         </section>
 
@@ -2442,18 +2449,36 @@ function getGps(onFix, onFail) {
                     btn.className = 'konbini-filter-btn px-3 py-1 text-xs font-bold bg-rose-50 text-rose-900 border border-rose-200';
                 }
             });
-            renderKonbiniList();
+            renderKonbiniList(true);
         }
 
-        function renderKonbiniList() {
+let konbiniQuery = '', konbiniSort = 'default';
+        const KONBINI_SORTS = { default: 'Default', az: 'A-Z', za: 'Z-A', halal: 'Halal first' };
+        const setKonbiniQuery = debounce(v => { konbiniQuery = (v || '').trim().toLowerCase(); renderKonbiniList(true); }, 200);
+
+        function cycleKonbiniSort() {
+            const keys = Object.keys(KONBINI_SORTS);
+            konbiniSort = keys[(keys.indexOf(konbiniSort) + 1) % keys.length];
+            document.getElementById('konbiniSortBtn').textContent = 'Sort: ' + KONBINI_SORTS[konbiniSort];
+            renderKonbiniList(true);
+        }
+
+        function renderKonbiniList(resetScroll) {
             const container = document.getElementById('konbiniListContainer');
+            const rank = { halal: 0, doubtful: 1, haram: 2 };
             const items = getAllKonbiniItems().filter(item => {
-                if (currentKonbiniFilter === 'all') return true;
-                return item.status === currentKonbiniFilter;
+                if (currentKonbiniFilter !== 'all' && item.status !== currentKonbiniFilter) return false;
+                return !konbiniQuery || `${item.name} ${item.notes || ''} ${item.status === 'doubtful' ? 'syubhah doubtful' : item.status}`.toLowerCase().includes(konbiniQuery);
             });
+            if (konbiniSort === 'az') items.sort((a, b) => a.name.localeCompare(b.name));
+            else if (konbiniSort === 'za') items.sort((a, b) => b.name.localeCompare(a.name));
+            else if (konbiniSort === 'halal') items.sort((a, b) => (rank[a.status] ?? 1) - (rank[b.status] ?? 1) || a.name.localeCompare(b.name));
+            const countEl = document.getElementById('konbiniCount');
+            if (countEl) countEl.textContent = `${items.length} items`;
+            if (resetScroll) container.scrollTop = 0;
 
             if (items.length === 0) {
-                container.innerHTML = `<div class="col-span-full text-xs text-rose-800/70 py-6 text-center">No Konbini items in this category yet.</div>`;
+                container.innerHTML = `<div class="col-span-full text-xs text-rose-800/70 py-6 text-center">No matching Konbini items.</div>`;
                 return;
             }
 
