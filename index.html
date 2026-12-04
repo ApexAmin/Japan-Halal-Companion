@@ -47,9 +47,11 @@
         html, body {
             width: 100%;
             max-width: 100%;
-            overflow-x: hidden;
             margin: 0;
         }
+        /* overflow-x:hidden on BOTH html and body turns body into its own scroller and breaks position:sticky */
+        html { overflow-x: hidden; }
+        body { overflow-x: clip; }
         body {
             font-family: 'Inter', sans-serif;
             min-height: 100dvh;
@@ -278,20 +280,6 @@
         @keyframes wxPop { from { opacity: 0; transform: translateY(14px) scale(.95); } to { opacity: 1; transform: none; } }
         #weatherForecastModal:not(.hidden), #prayerModal:not(.hidden) { animation: wxFade .2s ease-out; }
         #weatherForecastModal:not(.hidden) > div, #prayerModal:not(.hidden) > div { animation: wxPop .26s cubic-bezier(.2, .9, .3, 1); }
-        .konbini-scroll { max-height: 50dvh; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: #f08aa8 transparent; }
-        .konbini-scroll::-webkit-scrollbar { width: 6px; }
-        .konbini-scroll::-webkit-scrollbar-thumb { background: #f08aa8; border-radius: 9999px; }
-        /* inset "window" that holds the scrollable product list */
-        .konbini-window { border-radius: 16px; overflow: hidden; border: 1px solid #f3a6bd; background: #fff8fa; box-shadow: inset 0 2px 8px rgba(190, 18, 60, .12); }
-        .konbini-window-bar { display: flex; align-items: center; gap: 8px; padding: 7px 12px; background: #ffe9ef; border-bottom: 1px solid #f3a6bd; font-size: 11px; font-weight: 800; color: #9f1239; }
-        .konbini-window-title { flex: 1; letter-spacing: .04em; text-transform: uppercase; }
-        .konbini-window-count { font-weight: 700; opacity: .75; }
-        .konbini-dots { display: inline-flex; gap: 4px; }
-        .konbini-dots i { width: 8px; height: 8px; border-radius: 9999px; background: #e11d48; }
-        .konbini-dots i:nth-child(2) { background: #f9a8b8; }
-        .konbini-dots i:nth-child(3) { background: #0f4c2f; }
-        body.app-dark .konbini-window { background: #140b11; border-color: #5a2a3d; box-shadow: inset 0 2px 8px rgba(0, 0, 0, .5); }
-        body.app-dark .konbini-window-bar { background: #261620; border-color: #5a2a3d; color: #f9a8c0; }
         /* map: neutral Google-like tiles, themed controls */
         .leaflet-container { background: #f2efe9; }
         body.app-dark .leaflet-container { background: #232d40; }
@@ -326,6 +314,10 @@
         .prayer-next { border-color: #e11d48 !important; background: #ffe4ea !important; box-shadow: 0 0 0 1px #e11d48; }
         body.app-dark .prayer-next { background: #3a1f2c !important; }
         .prayer-next .prayer-next-tag { display: block; }
+        body .map-vector .leaflet-tile-pane { filter: none !important; }
+        /* Konbini: Scan|Products switch and search stay pinned under the header */
+        .konbini-sticky { position: sticky; top: var(--hdr-h, 64px); z-index: 30; background: rgba(255, 247, 249, .97); border-bottom: 1px solid #fbd5de; box-shadow: 0 6px 14px -12px rgba(190, 18, 60, .45); }
+        body.app-dark .konbini-sticky { background: rgba(20, 11, 17, .97); border-bottom-color: #3a2230; }
         @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
     </style>
 </head>
@@ -521,9 +513,15 @@
         <!-- TAB 2: KONBINI & OCR SCANNER -->
         <section id="tab-konbini" class="tab-view hidden p-3 sm:p-4 space-y-4">
 
+            <div id="konbiniSticky" class="konbini-sticky -mx-3 -mt-3 px-3 pt-3 pb-2 sm:-mx-4 sm:-mt-4 sm:px-4 sm:pt-4 space-y-2">
             <div id="konbiniSwitch" class="grid grid-cols-2 gap-1 p-1 bg-white border border-rose-200">
             <button type="button" data-kview="scan" onclick="setKonbiniView('scan')" class="konbini-view-btn py-2 text-xs font-extrabold transition">Scan</button>
             <button type="button" data-kview="products" onclick="setKonbiniView('products')" class="konbini-view-btn py-2 text-xs font-extrabold transition">Products</button>
+        </div>
+            <div id="konbiniSearchRow" class="flex gap-2">
+                    <input id="konbiniSearchInput" type="search" oninput="setKonbiniQuery(this.value)" placeholder="Search products..." class="flex-1 min-w-0 px-3 py-2 text-xs border border-rose-200 bg-white focus:outline-none focus:border-crimson-600">
+                    <button id="konbiniSortBtn" type="button" onclick="cycleKonbiniSort()" class="px-3 py-2 text-xs font-bold bg-rose-50 text-rose-900 border border-rose-200 whitespace-nowrap active:scale-95 transition">Sort: Default</button>
+                </div>
         </div>
 
         <!-- Japanese Ingredient OCR Scanner -->
@@ -591,10 +589,7 @@
                     </button>
                 </div>
 
-                <div class="flex gap-2">
-                    <input id="konbiniSearchInput" type="search" oninput="setKonbiniQuery(this.value)" placeholder="Search products..." class="flex-1 min-w-0 px-3 py-2 text-xs border border-rose-200 bg-white focus:outline-none focus:border-crimson-600">
-                    <button id="konbiniSortBtn" type="button" onclick="cycleKonbiniSort()" class="px-3 py-2 text-xs font-bold bg-rose-50 text-rose-900 border border-rose-200 whitespace-nowrap active:scale-95 transition">Sort: Default</button>
-                </div>
+                
 
                 <!-- Filter by Status -->
                 <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
@@ -605,14 +600,8 @@
                 </div>
 
                 <!-- Product Cards Container -->
-                <div class="konbini-window">
-                    <div class="konbini-window-bar">
-                        <span class="konbini-dots"><i></i><i></i><i></i></span>
-                        <span class="konbini-window-title">Products</span>
-                        <span id="konbiniCount" class="konbini-window-count"></span>
-                    </div>
-                    <div id="konbiniListContainer" class="konbini-scroll grid grid-cols-1 md:grid-cols-2 gap-3 overflow-y-auto p-3"></div>
-                </div>
+                <p id="konbiniCount" class="text-[10px] font-bold text-rose-800/70"></p>
+                <div id="konbiniListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
             </div>
         </section>
 
@@ -1002,6 +991,13 @@
                 </div>
             </div>
 
+            <!-- Map theme -->
+            <div class="space-y-1.5">
+                <label class="block text-xs font-bold text-rose-900">Map Theme</label>
+                <div id="mapThemeList" class="grid grid-cols-5 gap-1.5"></div>
+                <p class="text-[10px] text-rose-800/70">Light or dark follows the app theme.</p>
+            </div>
+
             <!-- Battery monitor & saver -->
             <div class="space-y-1.5">
                 <label class="block text-xs font-bold text-rose-900">Battery</label>
@@ -1099,7 +1095,8 @@
             if (!mapInstance) return;
             const dark = document.body.classList.contains('app-dark');
             if (vectorLayer) {
-                if (vectorDark !== dark) { vectorDark = dark; getThemedStyle(dark).then(s => vectorLayer && vectorLayer.getMaplibreMap().setStyle(s)).catch(() => {}); }
+                if (vectorDark !== dark) { vectorDark = dark; getThemedStyle(dark).then(s => { if (vectorLayer) { vectorLayer.getMaplibreMap().setStyle(s); paintMapBg(dark); } }).catch(() => {}); }
+                try { renderMapThemeButtons(); } catch (e) {}
                 return;
             }
             if (!baseTileLayer) return;
@@ -1318,7 +1315,8 @@ const I18N_ROWS = [
 ["Doubtful (e.g. emulsifier, soy sauce, mirin-style seasoning). Avoid unless there is a halal logo or the maker confirms the source.","Meragukan (cth. pengemulsi, kicap, perasa gaya mirin). Elakkan kecuali ada logo halal atau pengeluar mengesahkan sumbernya.","疑わしい成分（乳化剤、醤油、みりん風調味料など）。ハラールマークがあるか、メーカーが原料を確認できない限り避けてください。"],
 ["Contains pork, lard, gelatin or alcohol (mirin, sake, wine). Do not eat.","Mengandungi babi, lemak babi, gelatin atau alkohol (mirin, sake, wain). Jangan makan.","豚肉、ラード、ゼラチン、アルコール（みりん・日本酒・ワイン）を含みます。食べないでください。"],
 ["Tip: capture only the 原材料名 (ingredients) section, in good light and held steady.","Petua: tangkap bahagian 原材料名 (bahan) sahaja, dengan cahaya yang baik dan pegang kamera dengan stabil.","ヒント：原材料名の部分だけを、明るい場所で手ブレしないように撮影してください。"],
-["Vector map loaded","Peta vektor dimuatkan","ベクター地図を読み込みました"],["Vector map failed - using standard map","Peta vektor gagal - guna peta biasa","ベクター地図の読み込みに失敗しました - 標準地図を使用します"]
+["Vector map loaded","Peta vektor dimuatkan","ベクター地図を読み込みました"],["Vector map failed - using standard map","Peta vektor gagal - guna peta biasa","ベクター地図の読み込みに失敗しました - 標準地図を使用します"],
+["Map Theme","Tema Peta","地図テーマ"],["Light or dark follows the app theme.","Cerah atau gelap mengikut tema app.","ライト／ダークはアプリのテーマに従います。"]
 ];
 const I18N_PATS = [
 [/^(\d+) places found nearby$/,"$1 tempat ditemui berdekatan","近くで$1件見つかりました"],
@@ -1691,6 +1689,10 @@ const I18N_PATS = [
             renderPhraseCards();
             initCropperDrag();
             initBattery();
+            syncHeaderHeight();
+            window.addEventListener('resize', debounce(syncHeaderHeight, 200));
+            window.addEventListener('load', syncHeaderHeight);
+            renderMapThemeButtons();
             document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshNextPrayer(); });
             setKonbiniView('scan');
             // the page itself must not zoom; only the map (Leaflet) handles pinch/double-tap zoom
@@ -1784,11 +1786,17 @@ const I18N_PATS = [
 function setKonbiniView(v) {
             const scan = v === 'scan';
             document.getElementById('konbiniScanView').classList.toggle('hidden', !scan);
+            document.getElementById('konbiniSearchRow').classList.toggle('hidden', scan);
             document.getElementById('konbiniProductsView').classList.toggle('hidden', scan);
             document.querySelectorAll('.konbini-view-btn').forEach(b => {
                 const on = b.getAttribute('data-kview') === v;
                 b.className = 'konbini-view-btn py-2 text-xs font-extrabold transition ' + (on ? 'bg-crimson-600 text-white' : 'bg-white text-rose-900');
             });
+        }
+
+        function syncHeaderHeight() {
+            const hd = document.querySelector('header');
+            if (hd) document.documentElement.style.setProperty('--hdr-h', hd.offsetHeight + 'px');
         }
 
         function switchTab(tabName) {
@@ -1872,10 +1880,26 @@ function setKonbiniView(v) {
         // 4. INTERACTIVE MAP, PINS & WEATHER FORECAST
         // =====================================================================
         const OFM_STYLE = { light: 'https://tiles.openfreemap.org/styles/positron', dark: 'https://tiles.openfreemap.org/styles/dark' };
-        const MAP_PAL = {
-            light: { base: '#f0eee8', water: '#aad0ee', park: '#cfe6b8', building: '#e3dfd6', road: '#ffffff', casing: '#dcd8cf', major: '#fbe39a', majorCasing: '#e5c46a', rail: '#d4d0c8', label: '#3d4651', halo: '#ffffff' },
-            dark: { base: '#1f2a3a', water: '#122033', park: '#243a3a', building: '#2a374a', road: '#3b4d66', casing: '#16202d', major: '#6a86b3', majorCasing: '#2a3b55', rail: '#33435a', label: '#b9cce6', halo: '#16202d' }
+        const MAP_THEMES = {
+            waze: { name: 'Waze',
+                light: { base: '#f0eee8', water: '#aad0ee', park: '#cfe6b8', building: '#e3dfd6', road: '#ffffff', casing: '#dcd8cf', major: '#fbe39a', majorCasing: '#e5c46a', rail: '#d4d0c8', label: '#3d4651', halo: '#ffffff' },
+                dark: { base: '#1f2a3a', water: '#122033', park: '#243a3a', building: '#2a374a', road: '#3b4d66', casing: '#16202d', major: '#6a86b3', majorCasing: '#2a3b55', rail: '#33435a', label: '#b9cce6', halo: '#16202d' } },
+            sakura: { name: 'Sakura',
+                light: { base: '#fbe7ee', water: '#f2bdd0', park: '#f7d3df', building: '#f0b3c8', road: '#ffffff', casing: '#efcdd9', major: '#c2185b', majorCasing: '#a01249', rail: '#e4bccb', label: '#6d3b4c', halo: '#ffffff' },
+                dark: { base: '#2a1b24', water: '#3d2740', park: '#3a2833', building: '#4a2f3f', road: '#5a4250', casing: '#1e131a', major: '#e05a8a', majorCasing: '#8f2f56', rail: '#4d3745', label: '#f3bfd0', halo: '#1e131a' } },
+            matcha: { name: 'Matcha',
+                light: { base: '#eaf1e4', water: '#b4dccf', park: '#cfe4b2', building: '#d9e3cf', road: '#ffffff', casing: '#cfdcc6', major: '#7fbf8c', majorCasing: '#4f8f61', rail: '#c3d1ba', label: '#2c4a3b', halo: '#ffffff' },
+                dark: { base: '#1b2620', water: '#143a3a', park: '#22392b', building: '#2a3a30', road: '#3d5446', casing: '#121a15', major: '#6fbf8f', majorCasing: '#2f5a43', rail: '#34493c', label: '#c5e3d0', halo: '#121a15' } },
+            fuji: { name: 'Fuji',
+                light: { base: '#eaeef5', water: '#b3cbec', park: '#d2e3d0', building: '#d9e0ee', road: '#ffffff', casing: '#cdd6e6', major: '#5b79c4', majorCasing: '#3b5799', rail: '#c6cedf', label: '#25324d', halo: '#ffffff' },
+                dark: { base: '#1a2030', water: '#0f2447', park: '#1f3340', building: '#272f45', road: '#38476a', casing: '#121828', major: '#7c9be0', majorCasing: '#2c3c68', rail: '#323d5a', label: '#c3d0f0', halo: '#121828' } },
+            hinomaru: { name: 'Hinomaru',
+                light: { base: '#f2f0ee', water: '#cfd9e3', park: '#dde6d6', building: '#e4e0dc', road: '#ffffff', casing: '#d8d3ce', major: '#d6333d', majorCasing: '#a8202a', rail: '#d3cfcb', label: '#333333', halo: '#ffffff' },
+                dark: { base: '#202020', water: '#2a2f38', park: '#2a302a', building: '#303030', road: '#444444', casing: '#161616', major: '#e0434d', majorCasing: '#7a1f26', rail: '#3a3a3a', label: '#e8e8e8', halo: '#161616' } }
         };
+        let mapThemeId = lsGet('jhc_map_theme', 'waze');
+        if (!MAP_THEMES[mapThemeId]) mapThemeId = 'waze';
+        const rawStyles = {};
         const LABEL_SCALE = 1.3;
         const styleCache = {};
 
@@ -1923,13 +1947,38 @@ function setKonbiniView(v) {
         }
 
         async function getThemedStyle(dark) {
-            const key = dark ? 'dark' : 'light';
-            if (!styleCache[key]) {
-                const r = await fetch(OFM_STYLE[key]);
-                if (!r.ok) throw new Error('style ' + r.status);
-                styleCache[key] = JSON.stringify(themeStyle(await r.json(), MAP_PAL[key], LABEL_SCALE));
+            const mode = dark ? 'dark' : 'light', ck = mapThemeId + '_' + mode;
+            if (!styleCache[ck]) {
+                if (!rawStyles[mode]) {
+                    const r = await fetch(OFM_STYLE[mode]);
+                    if (!r.ok) throw new Error('style ' + r.status);
+                    rawStyles[mode] = await r.text();
+                }
+                styleCache[ck] = JSON.stringify(themeStyle(JSON.parse(rawStyles[mode]), MAP_THEMES[mapThemeId][mode], LABEL_SCALE));
             }
-            return JSON.parse(styleCache[key]);
+            return JSON.parse(styleCache[ck]);
+        }
+
+        function paintMapBg(dark) {
+            const el = document.getElementById('map');
+            if (el) el.style.background = MAP_THEMES[mapThemeId][dark ? 'dark' : 'light'].base;
+        }
+
+        function renderMapThemeButtons() {
+            const box = document.getElementById('mapThemeList');
+            if (!box) return;
+            const dark = document.body.classList.contains('app-dark');
+            box.innerHTML = Object.entries(MAP_THEMES).map(([id, t]) => {
+                const p = t[dark ? 'dark' : 'light'], on = id === mapThemeId;
+                return `<button type="button" onclick="setMapTheme('${id}')" class="p-1.5 border text-center bg-white ${on ? 'border-crimson-600 ring-2 ring-crimson-600' : 'border-rose-200'}"><span class="flex h-4 mb-1"><i style="flex:1;background:${p.base}"></i><i style="flex:1;background:${p.water}"></i><i style="flex:1;background:${p.major}"></i></span><span class="text-[10px] font-extrabold text-rose-950">${t.name}</span></button>`;
+            }).join('');
+        }
+
+        function setMapTheme(id) {
+            if (!MAP_THEMES[id]) return;
+            mapThemeId = id; lsSet('jhc_map_theme', id);
+            renderMapThemeButtons();
+            if (vectorLayer) getThemedStyle(vectorDark).then(s => { vectorLayer.getMaplibreMap().setStyle(s); paintMapBg(vectorDark); }).catch(() => {});
         }
 
         function initRasterBasemap() {
@@ -1940,7 +1989,7 @@ function setKonbiniView(v) {
         }
 
         function fallbackToRaster() {
-            if (vectorLayer) { try { mapInstance.removeLayer(vectorLayer); } catch (e) {} vectorLayer = null; showToast('Vector map failed - using standard map'); }
+            if (vectorLayer) { try { mapInstance.removeLayer(vectorLayer); } catch (e) {} vectorLayer = null; mapInstance.getContainer().classList.remove('map-vector'); mapInstance.getContainer().style.background = ''; showToast('Vector map failed - using standard map'); }
             if (!baseTileLayer) initRasterBasemap();
         }
 
@@ -1950,6 +1999,8 @@ function setKonbiniView(v) {
                 const dark = document.body.classList.contains('app-dark');
                 const style = await getThemedStyle(dark);
                 vectorDark = dark;
+                mapInstance.getContainer().classList.add('map-vector');
+                paintMapBg(dark);
                 vectorLayer = L.maplibreGL({ style, pane: 'tilePane', attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> &copy; OpenMapTiles Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(mapInstance);
                 const gl = vectorLayer.getMaplibreMap();
                 let loaded = false;
