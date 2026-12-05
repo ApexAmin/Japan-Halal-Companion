@@ -4,8 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
     <title>Japan Halal Companion</title>
-    <link rel="manifest" href="manifest.webmanifest">
-    <link rel="apple-touch-icon" href="icon-192.png">
     <meta name="theme-color" content="#be123c">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -285,8 +283,6 @@
         body #weatherForecastModal > div, body #prayerModal > div { width: 100%; max-width: 24rem; max-height: 90dvh; border-radius: 24px; padding: 1.25rem; }
         @keyframes wxFade { from { opacity: 0; } to { opacity: 1; } }
         @keyframes wxPop { from { opacity: 0; transform: translateY(14px) scale(.95); } to { opacity: 1; transform: none; } }
-        #weatherForecastModal:not(.hidden), #prayerModal:not(.hidden) { animation: wxFade .2s ease-out; }
-        #weatherForecastModal:not(.hidden) > div, #prayerModal:not(.hidden) > div { animation: wxPop .26s cubic-bezier(.2, .9, .3, 1); }
         /* map: neutral Google-like tiles, themed controls */
         .leaflet-container { background: #f2efe9; }
         body.app-dark .leaflet-container { background: #232d40; }
@@ -372,6 +368,50 @@
         /* highlighted words in extracted label text */
         mark.hl-haram { background: #fecdd3; color: #9f1239; padding: 0 2px; font-weight: 800; }
         mark.hl-doubt { background: #fde68a; color: #78350f; padding: 0 2px; font-weight: 800; }
+        /* dialogs: page behind must not scroll */
+        html.modal-open, html.modal-open body { overflow: hidden !important; }
+        [id$="Modal"] > div { overscroll-behavior: contain; }
+        #searchAreaBtn { transition: opacity .2s ease; }
+        #searchAreaBtn:disabled { opacity: .5; cursor: default; }
+        /* ===== dialogs: stay in layout so BOTH opening and closing animate (fade + rise / slide up) ===== */
+        [id$="Modal"] { transition: opacity .22s ease, visibility 0s linear 0s; }
+        [id$="Modal"].hidden { display: flex !important; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .2s ease, visibility 0s linear .2s; }
+        [id$="Modal"] > div { transition: transform .28s cubic-bezier(.2, .9, .3, 1), opacity .22s ease; }
+        [id$="Modal"].hidden > div { opacity: 0; transform: translateY(16px) scale(.97); }
+        @media (max-width: 640px) { [id$="Modal"].hidden > div { transform: translateY(44px); } #weatherForecastModal.hidden > div, #prayerModal.hidden > div, #confirmModal.hidden > div, #showStaffModal.hidden > div { transform: translateY(16px) scale(.97); } }
+        body #showStaffModal.fixed { align-items: center; padding: 1.5rem; }
+        body #showStaffModal > div { width: auto; max-width: none; max-height: none; overflow: visible; border-radius: 0; padding: 0; }
+        body #confirmModal.fixed { align-items: center; padding: 1rem; }
+        body #confirmModal > div { width: 100%; max-width: 22rem; border-radius: 24px; padding: 1.25rem; }
+        /* ===== dropdown lists: soft fade + slide ===== */
+        #regionDropdownList, #catDropdownList { transform-origin: top left; border-radius: 14px; border-color: #f9d0dc; box-shadow: 0 16px 32px -14px rgba(190, 18, 60, .38); transition: opacity .16s ease, transform .18s cubic-bezier(.2, .9, .3, 1), visibility 0s linear 0s; }
+        #catDropdownList { transform-origin: top right; }
+        #regionDropdownList.hidden, #catDropdownList.hidden { display: block !important; opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(-6px) scale(.97); transition: opacity .14s ease, transform .16s ease, visibility 0s linear .16s; }
+        body.app-dark #regionDropdownList, body.app-dark #catDropdownList { border-color: #3a2230; box-shadow: 0 16px 32px -14px rgba(0, 0, 0, .7); }
+        body.app-dark #regionDropdownList button:hover, body.app-dark #catDropdownList button:hover { background: #2a1a24 !important; }
+        /* ===== themed select list ===== */
+        .cs-list { position: fixed; z-index: 1400; background: #fff; border: 1px solid #f9d0dc; border-radius: 14px; padding: 4px; overflow-y: auto; box-shadow: 0 16px 32px -14px rgba(190, 18, 60, .38); opacity: 0; transform: translateY(-6px) scale(.97); transform-origin: top; transition: opacity .16s ease, transform .18s cubic-bezier(.2, .9, .3, 1); overscroll-behavior: contain; }
+        .cs-list.up { transform-origin: bottom; transform: translateY(6px) scale(.97); }
+        .cs-list.open { opacity: 1; transform: none; }
+        .cs-item { display: block; width: 100%; text-align: left; padding: .55rem .75rem; font-size: .75rem; font-weight: 700; color: #4c0519; border-radius: 10px; transition: background-color .12s ease; }
+        .cs-item:hover { background: #fff1f4; }
+        .cs-item.on { background: #ffe4ea; color: #be123c; }
+        body.app-dark .cs-list { background: #1c1219; border-color: #3a2230; box-shadow: 0 16px 32px -14px rgba(0, 0, 0, .7); }
+        body.app-dark .cs-item { color: #f3bfd0; }
+        body.app-dark .cs-item:hover { background: #2a1a24; }
+        body.app-dark .cs-item.on { background: #3a1f2c; color: #f9a8c0; }
+        .cs-btn svg { transition: transform .18s ease; }
+        .cs-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+        /* ===== collapsible sections ===== */
+        details > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        details > summary::-webkit-details-marker { display: none; }
+        details > summary::after { content: ""; width: 7px; height: 7px; flex-shrink: 0; border-right: 2px solid #be123c; border-bottom: 2px solid #be123c; transform: rotate(45deg); transition: transform .22s ease; margin-right: 3px; }
+        details[open] > summary::after { transform: rotate(-135deg); }
+        details.is-closing > summary::after { transform: rotate(45deg); }
+        body.app-dark details > summary::after { border-color: #f9a8c0; }
+        /* ===== toast ===== */
+        #toastBanner { transition: opacity .2s ease, transform .22s cubic-bezier(.2, .9, .3, 1), visibility 0s linear 0s; }
+        #toastBanner.hidden { display: block !important; opacity: 0; visibility: hidden; pointer-events: none; transform: translate(-50%, 12px); transition: opacity .18s ease, transform .2s ease, visibility 0s linear .2s; }
         @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
     </style>
 </head>
@@ -412,7 +452,7 @@
                                 </button>
                                 <div id="regionDropdownList" class="hidden absolute left-0 mt-1 w-64 bg-white border border-rose-200 shadow-lg z-30 max-h-60 overflow-y-auto rounded-xl"></div>
                             </div>
-                            <button id="searchAreaBtn" type="button" onclick="findNearbyHalal()" class="hidden pointer-events-auto shrink-0 flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-extrabold bg-crimson-600 text-white shadow-md rounded-full active:scale-95 transition disabled:opacity-50">
+                            <button id="searchAreaBtn" type="button" onclick="findNearbyHalal()" class="pointer-events-auto shrink-0 flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-extrabold bg-crimson-600 text-white shadow-md rounded-full active:scale-95 transition disabled:opacity-50">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path stroke-linecap="round" d="M20 20l-3.5-3.5" /></svg>
                                 <span>Search this area</span>
                             </button>
@@ -1068,6 +1108,61 @@
                 <p class="text-[10px] text-rose-800/70">Shows whole-phone drain while this app is open, not this app alone.</p>
             </div>
 
+            <!-- Prayer calculation -->
+            <details class="border border-rose-200 bg-rose-50/40 px-3 py-2">
+                <summary class="text-xs font-extrabold text-rose-950 cursor-pointer">Prayer Calculation</summary>
+                <div class="pt-2 space-y-2">
+                    <label class="block text-[11px] font-bold text-rose-900">Calculation method</label>
+                    <select id="ptMethodSelect" onchange="setPtMethod(this.value)" class="w-full px-3 py-2 text-xs font-bold border border-rose-200 bg-white">
+                        <option value="17">JAKIM (Malaysia)</option>
+                        <option value="11">MUIS (Singapore)</option>
+                        <option value="20">KEMENAG (Indonesia)</option>
+                        <option value="3">Muslim World League</option>
+                        <option value="4">Umm al-Qura (Makkah)</option>
+                        <option value="2">ISNA (North America)</option>
+                        <option value="1">Karachi (University of Islamic Sciences)</option>
+                        <option value="5">Egyptian General Authority</option>
+                    </select>
+                    <label class="block text-[11px] font-bold text-rose-900">Asr calculation</label>
+                    <select id="ptSchoolSelect" onchange="setPtSchool(this.value)" class="w-full px-3 py-2 text-xs font-bold border border-rose-200 bg-white">
+                        <option value="0">Standard (Shafi, Maliki, Hanbali)</option>
+                        <option value="1">Hanafi</option>
+                    </select>
+                    <p class="text-[10px] text-rose-800/70">Default is Muslim World League. Pick the authority you follow; times can differ by a few minutes.</p>
+                </div>
+            </details>
+
+            <!-- Backup & restore -->
+            <details class="border border-rose-200 bg-rose-50/40 px-3 py-2">
+                <summary class="text-xs font-extrabold text-rose-950 cursor-pointer">Backup &amp; Restore</summary>
+                <div class="pt-2 space-y-2">
+                    <p class="text-[11px] text-rose-900/85">Saves your pins, Konbini items, favourites and settings to a file you can restore later. The Gemini key and cached data are not included.</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="exportBackup()" class="py-2 text-xs font-extrabold bg-crimson-600 hover:bg-crimson-700 text-white">Export backup</button>
+                        <button type="button" onclick="document.getElementById('importFile').click()" class="py-2 text-xs font-extrabold border border-rose-200 bg-white text-rose-900">Import backup</button>
+                    </div>
+                    <input id="importFile" type="file" accept=".json,application/json" class="hidden" onchange="importBackup(this.files[0])">
+                </div>
+            </details>
+
+            <!-- About -->
+            <details class="border border-rose-200 bg-rose-50/40 px-3 py-2">
+                <summary class="text-xs font-extrabold text-rose-950 cursor-pointer">About</summary>
+                <div class="pt-2 space-y-2">
+                    <p class="text-[11px] font-bold text-rose-950">Japan Halal Companion &bull; <span>Version 15</span></p>
+                    <p class="text-[11px] font-bold text-rose-900">Data sources</p>
+                    <ul class="text-[11px] text-rose-900/85 space-y-1 list-disc pl-4">
+                        <li><span>Map</span>: <a class="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, <a class="underline" href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, Esri</li>
+                        <li><span>Places</span>: <a class="underline" href="https://www.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a></li>
+                        <li><span>Weather</span>: <a class="underline" href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a></li>
+                        <li><span>Prayer times</span>: <a class="underline" href="https://aladhan.com" target="_blank" rel="noopener">AlAdhan</a></li>
+                        <li><span>Products</span>: <a class="underline" href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a></li>
+                        <li><span>Text recognition</span>: Tesseract.js, Google Gemini</li>
+                    </ul>
+                    <p class="text-[10px] text-rose-800/80">Halal status in this app is a guide based on available data. It is not a halal certificate. Always verify with the package, the shop or a qualified source.</p>
+                </div>
+            </details>
+
             <!-- Gemini AI Scanner Boost Option -->
             <div class="space-y-2 pt-2 border-t border-rose-200">
                 <div class="flex items-center justify-between">
@@ -1115,6 +1210,17 @@
             <div class="grid grid-cols-2 gap-2">
                 <button type="button" onclick="locationIntroLater()" class="theme-cancel-btn py-2.5 text-xs font-bold border border-rose-200 text-rose-900">Not now</button>
                 <button type="button" onclick="locationIntroAllow()" class="py-2.5 text-xs font-extrabold bg-crimson-600 text-white">Allow</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Themed confirm -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-[1300] bg-black/60 flex items-center justify-center p-4">
+        <div class="wx-card bg-white border border-rose-200 max-w-sm w-full p-5 shadow-2xl space-y-4">
+            <p id="confirmText" class="text-sm font-bold text-rose-950 leading-relaxed"></p>
+            <div class="grid grid-cols-2 gap-2">
+                <button id="confirmCancel" type="button" class="theme-cancel-btn py-2.5 text-xs font-bold border border-rose-200 text-rose-900">Cancel</button>
+                <button id="confirmOk" type="button" class="py-2.5 text-xs font-extrabold bg-crimson-600 hover:bg-crimson-700 text-white">OK</button>
             </div>
         </div>
     </div>
@@ -1418,7 +1524,20 @@ const I18N_ROWS = [
 ["Text Size","Saiz Teks","文字サイズ"],
 ["Use your location?","Guna lokasi anda?","位置情報を使用しますか？"],
 ["Used once when you open the app to show nearby halal places, weather and prayer times. Your coordinates are sent to the weather, prayer-time and map data services to get these results.","Digunakan sekali apabila anda membuka app untuk menunjukkan tempat halal berdekatan, cuaca dan waktu solat. Koordinat anda dihantar kepada perkhidmatan data cuaca, waktu solat dan peta untuk mendapatkan keputusan ini.","アプリを開いたときに一度だけ使用し、近くのハラールの場所・天気・礼拝時間を表示します。座標は、これらの結果を取得するために天気・礼拝時間・地図データのサービスへ送信されます。"],
-["Allow","Benarkan","許可"],["Not now","Bukan sekarang","今はしない"]
+["Allow","Benarkan","許可"],["Not now","Bukan sekarang","今はしない"],
+["Prayer Calculation","Pengiraan Waktu Solat","礼拝時間の計算方法"],["Calculation method","Kaedah pengiraan","計算方法"],["Asr calculation","Pengiraan Asar","アスルの計算"],
+["Standard (Shafi, Maliki, Hanbali)","Standard (Syafie, Maliki, Hanbali)","標準（シャーフィイー・マーリク・ハンバル）"],["Hanafi","Hanafi","ハナフィー"],
+["Default is Muslim World League. Pick the authority you follow; times can differ by a few minutes.","Lalai ialah Muslim World League. Pilih pihak berkuasa yang anda ikut; waktu boleh berbeza beberapa minit.","初期設定はムスリム世界連盟です。従う機関を選んでください。時間が数分異なる場合があります。"],
+["Prayer calculation updated.","Pengiraan waktu solat dikemas kini.","礼拝時間の計算方法を更新しました。"],
+["Backup & Restore","Sandaran & Pemulihan","バックアップと復元"],
+["Saves your pins, Konbini items, favourites and settings to a file you can restore later. The Gemini key and cached data are not included.","Menyimpan pin, item Konbini, kegemaran dan tetapan anda ke dalam fail yang boleh dipulihkan kemudian. Kunci Gemini dan data cache tidak disertakan.","ピン、コンビニ商品、お気に入り、設定をファイルに保存し、後で復元できます。Geminiキーとキャッシュデータは含まれません。"],
+["Export backup","Eksport sandaran","バックアップを書き出す"],["Import backup","Import sandaran","バックアップを読み込む"],
+["Replace the saved data on this device with the backup?","Gantikan data tersimpan pada peranti ini dengan sandaran?","この端末の保存データをバックアップで置き換えますか？"],
+["Backup saved.","Sandaran disimpan.","バックアップを保存しました。"],["Backup restored. Reloading...","Sandaran dipulihkan. Memuat semula...","バックアップを復元しました。再読み込み中..."],["Invalid backup file.","Fail sandaran tidak sah.","バックアップファイルが無効です。"],
+["About","Tentang","このアプリについて"],["Version 15","Versi 15","バージョン15"],["Data sources","Sumber data","データの出典"],
+["Map","Peta","地図"],["Places","Tempat","場所"],["Weather","Cuaca","天気"],["Prayer times","Waktu solat","礼拝時間"],["Text recognition","Pengecaman teks","文字認識"],
+["Halal status in this app is a guide based on available data. It is not a halal certificate. Always verify with the package, the shop or a qualified source.","Status halal dalam app ini ialah panduan berdasarkan data yang ada. Ia bukan sijil halal. Sentiasa sahkan dengan bungkusan, kedai atau sumber yang berkelayakan.","このアプリのハラール表示は、利用可能なデータに基づく目安です。ハラール認証ではありません。必ずパッケージ、お店、または信頼できる情報源で確認してください。"],
+["Restore","Pulihkan","復元"],["OK","OK","OK"],["Yes","Ya","はい"]
 ];
 const I18N_PATS = [
 [/^(\d+) min walk$/,"jalan kaki $1 min","徒歩$1分"],[/^(\d+)° from north$/,"$1° dari utara","北から$1°"],[/^(\d+) min ago$/,"$1 min lalu","$1分前"],[/^(\d+) h ago$/,"$1 j lalu","$1時間前"],[/^(\d+) d ago$/,"$1 hari lalu","$1日前"],
@@ -1792,7 +1911,22 @@ const I18N_PATS = [
             renderPhraseCards();
             initCropperDrag();
             initBattery();
+            const syncScrollLock = () => document.documentElement.classList.toggle('modal-open', !!document.querySelector('[id$="Modal"]:not(.hidden)'));
+            document.querySelectorAll('[id$="Modal"]').forEach(m => {
+                new MutationObserver(syncScrollLock).observe(m, { attributes: true, attributeFilter: ['class'] });
+                m.addEventListener('touchmove', e => { const card = m.firstElementChild; if (!card || !card.contains(e.target)) e.preventDefault(); }, { passive: false });
+            });
+            syncScrollLock();
             applyTextSize();
+            document.querySelectorAll('select').forEach(enhanceSelect);
+            document.querySelectorAll('details').forEach(enhanceDetails);
+            document.addEventListener('click', closeCustomSelect);
+            window.addEventListener('resize', closeCustomSelect);
+            window.addEventListener('scroll', e => { if (csOpen && !csOpen.list.contains(e.target)) closeCustomSelect(); }, true);
+            document.getElementById('confirmOk').addEventListener('click', () => closeConfirm(true));
+            document.getElementById('confirmCancel').addEventListener('click', () => closeConfirm(false));
+            document.getElementById('confirmModal').addEventListener('click', e => { if (e.target.id === 'confirmModal') closeConfirm(false); });
+            renderPrayerSettings();
             renderScanHistory();
             document.addEventListener('click', e => { if (!e.target.closest('#catDropdownBtn, #catDropdownList')) { const cl = document.getElementById('catDropdownList'); if (cl) cl.classList.add('hidden'); } });
             initSheet();
@@ -1806,7 +1940,7 @@ const I18N_PATS = [
             // the page itself must not zoom; only the map (Leaflet) handles pinch/double-tap zoom
             document.addEventListener('gesturestart', e => { if (!(e.target.closest && e.target.closest('#map'))) e.preventDefault(); }, { passive: false });
             document.addEventListener('touchmove', e => { if (e.touches.length > 1 && !(e.target.closest && e.target.closest('#map'))) e.preventDefault(); }, { passive: false });
-            document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeWeatherForecastModal(); closePrayerModal(); closeShowStaff(); } });
+            document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeWeatherForecastModal(); closePrayerModal(); closeShowStaff(); closeCustomSelect(); if (confirmResolve) closeConfirm(false); } });
 
             autoStartup();
 
@@ -1960,7 +2094,7 @@ function setKonbiniView(v) {
             const btn = document.getElementById('searchAreaBtn');
             if (!btn || !mapInstance) return;
             const far = !lastSearchCenter || mapInstance.distance(mapInstance.getCenter(), lastSearchCenter) > 700;
-            btn.classList.toggle('hidden', !far);
+            btn.disabled = !far;
         }
 
         function switchTab(tabName) {
@@ -2484,7 +2618,6 @@ function setKonbiniView(v) {
             if (!mapInstance) return;
             const c = mapInstance.getCenter();
             lastSearchCenter = c;
-            const sab = document.getElementById('searchAreaBtn'); if (sab) sab.classList.add('hidden');
             const r = Math.round(Math.min(5000, Math.max(1500, c.distanceTo(mapInstance.getBounds().getNorthEast()))) / 500) * 500;
             const key = `osm_${c.lat.toFixed(2)}_${c.lng.toFixed(2)}_${r}`;
             let places = cacheGet(key, 86400000);
@@ -2508,12 +2641,14 @@ function setKonbiniView(v) {
                 } finally {
                     clearTimeout(to);
                     btn.disabled = false;
+                    checkSearchArea();
                 }
             }
             osmPlaces = places;
             renderMapMarkers();
             if (sheetState === 'peek') setSheet('half');
             showToast(`${places.length} places found nearby`);
+            checkSearchArea();
         }
 
         function selectPlaceBase(place, panMap = false) {
@@ -2625,7 +2760,6 @@ let startupRegion = null;
         }
         window.addEventListener('load', () => setTimeout(hideSplash, Math.max(0, 900 - performance.now())));
         setTimeout(hideSplash, 7000);
-        if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
         function openSavePinModal(lat = null, lng = null) {
             const center = mapInstance ? mapInstance.getCenter() : { lat: 35.6762, lng: 139.6503 };
@@ -3554,6 +3688,168 @@ let konbiniQuery = '', konbiniSort = 'default';
             nagoya: { name: 'Nagoya', lat: 35.1815, lng: 136.9066 }
         };
 
+        let ptMethod = parseInt(lsGet('jhc_pt_method', '3'), 10), ptSchool = parseInt(lsGet('jhc_pt_school', '0'), 10);
+        const PT_METHODS = [17, 11, 20, 3, 4, 2, 1, 5];
+        if (!PT_METHODS.includes(ptMethod)) ptMethod = 3;
+        if (ptSchool !== 1) ptSchool = 0;
+        function renderPrayerSettings() {
+            const m = document.getElementById('ptMethodSelect'), s = document.getElementById('ptSchoolSelect');
+            if (m) m.value = String(ptMethod);
+            if (s) s.value = String(ptSchool);
+        }
+        function setPtMethod(v) {
+            const n = parseInt(v, 10);
+            ptMethod = PT_METHODS.includes(n) ? n : 3;
+            lsSet('jhc_pt_method', String(ptMethod)); prayerTimings = null; renderPrayerTimes(); showToast('Prayer calculation updated.');
+        }
+        function setPtSchool(v) {
+            ptSchool = parseInt(v, 10) === 1 ? 1 : 0;
+            lsSet('jhc_pt_school', String(ptSchool)); prayerTimings = null; renderPrayerTimes(); showToast('Prayer calculation updated.');
+        }
+
+        // ---------- backup & restore ----------
+        const trNow = s => { if (currentLang === 'en') return s; const t = trCore(s, currentLang); return t === undefined ? s : t; };
+        function getBackupData(storage) {
+            const data = {};
+            for (let i = 0; i < storage.length; i++) {
+                const k = storage.key(i);
+                if (k && k.startsWith('jhc_') && !k.startsWith('jhc_c_') && k !== STORAGE_KEYS.GEMINI_KEY) data[k] = storage.getItem(k);
+            }
+            return data;
+        }
+        function exportBackup() {
+            const payload = { app: 'japan-halal-companion', version: 1, exportedAt: new Date().toISOString(), data: getBackupData(localStorage) };
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type: 'application/json' }));
+            a.download = `japan-halal-companion-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+            showToast('Backup saved.');
+        }
+        function importBackup(file) {
+            if (!file) return;
+            const rd = new FileReader();
+            rd.onload = async () => {
+                let p = null;
+                try { p = JSON.parse(rd.result); } catch (e) {}
+                if (!(p && p.app === 'japan-halal-companion' && p.data && typeof p.data === 'object')) { showToast('Invalid backup file.'); return; }
+                const entries = Object.entries(p.data).filter(([k, v]) => /^jhc_/.test(k) && !/^jhc_c_/.test(k) && k !== STORAGE_KEYS.GEMINI_KEY && typeof v === 'string');
+                if (!(await appConfirm('Replace the saved data on this device with the backup?', 'Restore'))) return;
+                const old = getBackupData(localStorage);
+                try {
+                    Object.keys(old).forEach(k => localStorage.removeItem(k));
+                    entries.forEach(([k, v]) => localStorage.setItem(k, v));
+                } catch (e) {
+                    try { Object.keys(getBackupData(localStorage)).forEach(k => localStorage.removeItem(k)); Object.entries(old).forEach(([k, v]) => localStorage.setItem(k, v)); } catch (e2) {}
+                    showToast('Storage full - could not save.');
+                    return;
+                }
+                showToast('Backup restored. Reloading...');
+                setTimeout(() => location.reload(), 900);
+            };
+            rd.readAsText(file);
+            const inp = document.getElementById('importFile'); if (inp) inp.value = '';
+        }
+
+        // ---------- themed confirm ----------
+        let confirmResolve = null;
+        function appConfirm(message, okLabel) {
+            return new Promise(resolve => {
+                if (confirmResolve) confirmResolve(false);
+                confirmResolve = resolve;
+                document.getElementById('confirmText').textContent = message;
+                document.getElementById('confirmOk').textContent = okLabel || 'OK';
+                document.getElementById('confirmModal').classList.remove('hidden');
+            });
+        }
+        function closeConfirm(result) {
+            document.getElementById('confirmModal').classList.add('hidden');
+            if (confirmResolve) { const r = confirmResolve; confirmResolve = null; r(result); }
+        }
+
+        // ---------- themed select: native <select> stays as the data source, a styled button + list replaces its look ----------
+        let csOpen = null;
+        function closeCustomSelect() {
+            if (!csOpen) return;
+            const { list, btn } = csOpen; csOpen = null;
+            list.classList.remove('open'); btn.setAttribute('aria-expanded', 'false');
+            setTimeout(() => list.remove(), 180);
+        }
+        function enhanceSelect(sel) {
+            if (sel._cs) return;
+            sel._cs = true;
+            const btn = document.createElement('button');
+            btn.type = 'button'; btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false');
+            btn.className = sel.className + ' cs-btn flex items-center justify-between gap-2 text-left';
+            btn.innerHTML = '<span class="cs-label truncate"></span><svg class="w-3.5 h-3.5 shrink-0 text-rose-700" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>';
+            sel.style.display = 'none';
+            sel.after(btn);
+            const label = btn.querySelector('.cs-label');
+            const sync = () => { const o = sel.options[sel.selectedIndex]; label.textContent = o ? o.text : ''; };
+            const desc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+            Object.defineProperty(sel, 'value', { get() { return desc.get.call(this); }, set(v) { desc.set.call(this, v); sync(); }, configurable: true });
+            new MutationObserver(sync).observe(sel, { childList: true, subtree: true, characterData: true });
+            sync();
+            btn.addEventListener('click', e => {
+                e.stopPropagation();
+                if (csOpen && csOpen.btn === btn) { closeCustomSelect(); return; }
+                closeCustomSelect();
+                const r = btn.getBoundingClientRect();
+                const list = document.createElement('div');
+                list.className = 'cs-list'; list.setAttribute('role', 'listbox');
+                Array.from(sel.options).forEach((o, i) => {
+                    const it = document.createElement('button');
+                    it.type = 'button'; it.setAttribute('role', 'option');
+                    it.className = 'cs-item' + (i === sel.selectedIndex ? ' on' : '');
+                    it.textContent = o.text;
+                    it.addEventListener('click', ev => { ev.stopPropagation(); sel.selectedIndex = i; sel.dispatchEvent(new Event('change', { bubbles: true })); sync(); closeCustomSelect(); });
+                    list.appendChild(it);
+                });
+                list.style.minWidth = r.width + 'px';
+                list.style.visibility = 'hidden';
+                document.body.appendChild(list);
+                const lh = Math.min(list.scrollHeight, 280), below = innerHeight - r.bottom - 12, above = r.top - 12;
+                const down = below >= lh || below >= above;
+                const maxH = Math.max(120, Math.min(280, down ? below : above));
+                list.style.maxHeight = maxH + 'px';
+                const h2 = Math.min(list.scrollHeight, maxH);
+                list.style.left = Math.max(8, Math.min(r.left, innerWidth - list.offsetWidth - 8)) + 'px';
+                list.style.top = (down ? r.bottom + 6 : r.top - 6 - h2) + 'px';
+                list.classList.toggle('up', !down);
+                list.style.visibility = '';
+                requestAnimationFrame(() => list.classList.add('open'));
+                btn.setAttribute('aria-expanded', 'true');
+                csOpen = { list, btn };
+            });
+        }
+
+        // ---------- smooth open/close for <details> sections ----------
+        function enhanceDetails(d) {
+            if (d._anim_ready) return;
+            d._anim_ready = true;
+            const sum = d.querySelector(':scope > summary');
+            const body = d.querySelector(':scope > *:not(summary)');
+            if (!sum || !body) return;
+            const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            sum.addEventListener('click', e => {
+                e.preventDefault();
+                if (d._anim) { d._anim.cancel(); d._anim = null; }
+                body.style.overflow = 'hidden';
+                const dur = reduce() ? 0 : null;
+                if (!d.open) {
+                    d.open = true;
+                    const full = body.scrollHeight;
+                    d._anim = body.animate([{ height: '0px', opacity: 0 }, { height: full + 'px', opacity: 1 }], { duration: dur === 0 ? 0 : 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
+                    d._anim.onfinish = d._anim.oncancel = () => { d._anim = null; body.style.overflow = ''; };
+                } else {
+                    d.classList.add('is-closing');
+                    const cur = body.offsetHeight;
+                    d._anim = body.animate([{ height: cur + 'px', opacity: 1 }, { height: '0px', opacity: 0 }], { duration: dur === 0 ? 0 : 200, easing: 'ease-in' });
+                    d._anim.onfinish = () => { d.open = false; d.classList.remove('is-closing'); d._anim = null; body.style.overflow = ''; };
+                }
+            });
+        }
+
         let prayerTimings = null, prayerTz = null, prayerCoords = null, compassHeading = null, compassOn = false;
 
         function qiblaBearing(lat, lon) {
@@ -3661,10 +3957,10 @@ let konbiniQuery = '', konbiniSort = 'default';
             const grid = document.getElementById('prayerTimesGrid');
             grid.innerHTML = `<div class="col-span-full text-xs text-rose-800/70 py-4 text-center">Loading prayer times...</div>`;
             try {
-                const ck = `pt2_${cityKey === 'gps' ? 'g' + cityInfo.lat.toFixed(1) + '_' + cityInfo.lng.toFixed(1) : cityKey}_${now.toDateString().replace(/\s/g, '')}`;
+                const ck = `pt2_${cityKey === 'gps' ? 'g' + cityInfo.lat.toFixed(1) + '_' + cityInfo.lng.toFixed(1) : cityKey}_m${ptMethod}s${ptSchool}_${now.toDateString().replace(/\s/g, '')}`;
                 let data = cacheGet(ck, 86400000);
                 if (!data) {
-                    const res = await fetch(`https://api.aladhan.com/v1/timings/${Math.floor(now.getTime() / 1000)}?latitude=${cityInfo.lat}&longitude=${cityInfo.lng}&method=3`);
+                    const res = await fetch(`https://api.aladhan.com/v1/timings/${Math.floor(now.getTime() / 1000)}?latitude=${cityInfo.lat}&longitude=${cityInfo.lng}&method=${ptMethod}&school=${ptSchool}`);
                     const j = (await res.json()).data;
                     data = { t: j.timings, tz: j.meta && j.meta.timezone };
                     cacheSet(ck, data);
