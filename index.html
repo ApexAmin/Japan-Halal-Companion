@@ -428,6 +428,24 @@
         body.app-dark .maplibregl-ctrl-icon { filter: invert(.9) sepia(.4) hue-rotate(300deg) saturate(2.5); }
         body.app-dark .maplibregl-ctrl-attrib { background: rgba(20, 11, 17, .78) !important; color: #f3b7c8; }
         body.app-dark .maplibregl-ctrl-attrib a { color: #f9a8c0 !important; }
+        /* ===== scanner result, camera frame, skeletons, selected marker ===== */
+        #popupStatusIcon svg { animation: iconPop .38s cubic-bezier(.2, .9, .3, 1.25) both; }
+        @keyframes iconPop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .scan-frame { box-shadow: 0 0 0 999px rgba(0, 0, 0, .35); background:
+            linear-gradient(#fb7185, #fb7185) top left / 26px 3px no-repeat, linear-gradient(#fb7185, #fb7185) top left / 3px 26px no-repeat,
+            linear-gradient(#fb7185, #fb7185) top right / 26px 3px no-repeat, linear-gradient(#fb7185, #fb7185) top right / 3px 26px no-repeat,
+            linear-gradient(#fb7185, #fb7185) bottom left / 26px 3px no-repeat, linear-gradient(#fb7185, #fb7185) bottom left / 3px 26px no-repeat,
+            linear-gradient(#fb7185, #fb7185) bottom right / 26px 3px no-repeat, linear-gradient(#fb7185, #fb7185) bottom right / 3px 26px no-repeat; }
+        .skel { position: relative; overflow: hidden; background: #f6dfe6; border-radius: 12px; }
+        .skel::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .7), transparent); animation: skelMove 1.2s linear infinite; }
+        @keyframes skelMove { to { transform: translateX(100%); } }
+        body.app-dark .skel { background: #2a1a24; }
+        body.app-dark .skel::after { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .08), transparent); }
+        .custom-map-pin > div { transition: transform .2s cubic-bezier(.2, .9, .3, 1); }
+        .pin-selected { z-index: 5; }
+        .pin-selected > div { transform: scale(1.3); box-shadow: 0 0 0 4px rgba(225, 29, 72, .35), 0 3px 8px rgba(0, 0, 0, .45) !important; }
+        .pin-selected::after { content: ""; position: absolute; inset: -6px; border-radius: 9999px; border: 2px solid #e11d48; pointer-events: none; animation: pinPulse 1.4s ease-out 3; }
+        @keyframes pinPulse { 0% { transform: scale(.8); opacity: .9; } 100% { transform: scale(1.7); opacity: 0; } }
         @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
     </style>
 </head>
@@ -546,6 +564,7 @@
                                 <h2 id="directoryHeading" class="min-w-0 truncate text-xs font-extrabold uppercase tracking-wider text-rose-800">Verified Places & Saved Pins</h2>
                                 <span id="placesCountBadge" class="shrink-0 text-xs font-bold text-rose-700">0 places</span>
                             </div>
+                            <p id="sheetPeekInfo" class="mt-1 truncate text-[11px] font-semibold text-rose-900/80"></p>
                         </div>
                         <div id="sheetBody" class="flex-1 overflow-y-auto px-3 pb-3 space-y-2.5">
                             <div id="selectedPlaceCard" class="p-3 sm:p-4 border-t border-rose-200 bg-rose-50/60">
@@ -657,11 +676,11 @@
                 <div id="scanHistoryList" class="space-y-1.5"></div>
             </div>
             <!-- How to read the scan result -->
-            <div class="border border-rose-200 bg-rose-50/50 p-3 space-y-2">
+            <div class="border border-rose-200 bg-rose-50/50 p-3 space-y-2.5">
                 <h3 class="text-xs font-extrabold text-rose-950">Reading the result</h3>
-                <div class="flex items-start gap-2"><span class="shrink-0 w-[68px] text-center px-1.5 py-0.5 text-[9px] font-extrabold bg-emerald-100 text-emerald-800">HALAL</span><p class="text-[11px] leading-snug text-rose-900/85">No haram or doubtful ingredients found. Likely fine to eat, but this is not a halal certificate.</p></div>
-                <div class="flex items-start gap-2"><span class="shrink-0 w-[68px] text-center px-1.5 py-0.5 text-[9px] font-extrabold bg-amber-100 text-amber-800">SYUBHAH</span><p class="text-[11px] leading-snug text-rose-900/85">Doubtful (e.g. emulsifier, soy sauce, mirin-style seasoning). Avoid unless there is a halal logo or the maker confirms the source.</p></div>
-                <div class="flex items-start gap-2"><span class="shrink-0 w-[68px] text-center px-1.5 py-0.5 text-[9px] font-extrabold bg-rose-100 text-rose-800">HARAM</span><p class="text-[11px] leading-snug text-rose-900/85">Contains pork, lard, gelatin or alcohol (mirin, sake, wine). Do not eat.</p></div>
+                <div class="flex items-start gap-2.5"><span data-status-icon="halal" data-size="26" class="shrink-0"></span><div class="min-w-0"><div class="text-[11px] font-extrabold" style="color:#16a34a">SAFE</div><p class="text-[11px] leading-snug text-rose-900/85">No haram or doubtful ingredients found. Likely fine to eat, but this is not a halal certificate.</p></div></div>
+                <div class="flex items-start gap-2.5"><span data-status-icon="doubtful" data-size="26" class="shrink-0"></span><div class="min-w-0"><div class="text-[11px] font-extrabold" style="color:#f97316">SYUBHAH</div><p class="text-[11px] leading-snug text-rose-900/85">Doubtful (e.g. emulsifier, soy sauce, mirin-style seasoning). Avoid unless there is a halal logo or the maker confirms the source.</p></div></div>
+                <div class="flex items-start gap-2.5"><span data-status-icon="haram" data-size="26" class="shrink-0"></span><div class="min-w-0"><div class="text-[11px] font-extrabold" style="color:#dc2626">HARAM</div><p class="text-[11px] leading-snug text-rose-900/85">Contains pork, lard, gelatin or alcohol (mirin, sake, wine). Do not eat.</p></div></div>
                 <p class="text-[10px] text-rose-800/75 pt-0.5">Tip: capture only the 原材料名 (ingredients) section, in good light and held steady.</p>
             </div>
             </div>
@@ -825,7 +844,7 @@
 
             <!-- Forecast List Container -->
             <div id="weatherForecastList" class="space-y-2 max-h-60 overflow-y-auto">
-                <div class="text-xs text-rose-800/70 text-center py-4">Loading weather forecast...</div>
+                <div class="grid grid-cols-3 gap-2"><div class="skel h-[92px]"></div><div class="skel h-[92px]"></div><div class="skel h-[92px]"></div></div>
             </div>
 
             <button id="weatherModalCloseBtn" type="button" onclick="closeWeatherForecastModal()" class="rounded-xl w-full py-2.5 text-xs font-extrabold bg-rose-950 text-white">
@@ -874,7 +893,7 @@
             </div>
             <div class="relative w-full bg-black overflow-hidden border border-rose-200" style="aspect-ratio: 4/3;">
                 <video id="liveCameraVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
-                <div class="pointer-events-none absolute inset-5 border-2 border-dashed border-rose-400/90 flex items-end justify-center pb-2">
+                <div class="scan-frame pointer-events-none absolute inset-5 flex items-end justify-center pb-2">
                     <span id="liveCameraGuideText" class="px-2 py-0.5 text-[10px] font-bold bg-black/65 text-white">Align Japanese ingredients (原材料名) here</span>
                 </div>
             </div>
@@ -892,26 +911,22 @@
     </div>
 
     <!-- 1C. Ingredient Result Pop-up Modal -->
-    <div id="ingredientPopupModal" class="hidden fixed inset-0 z-[1100] bg-black/60  flex items-center justify-center p-4">
-        <div class="bg-white border border-rose-200 max-w-md w-full p-5 shadow-2xl space-y-4">
-            <div class="flex items-start justify-between gap-2">
-                <div class="flex items-center gap-2.5">
-                    <div id="popupStatusIcon" class="w-10 h-10 flex items-center justify-center text-lg font-black bg-amber-100 text-amber-800">!</div>
-                    <div>
-                        <div class="flex items-center gap-1.5">
-                            <span id="popupStatusBadge" class="px-2 py-0.5 text-[10px] font-extrabold uppercase bg-amber-100 text-amber-800">SYUBHAH</span>
-                            <span id="popupEngineBadge" class="theme-badge-neutral px-1.5 py-0.5 text-[9px] font-extrabold uppercase bg-rose-100 text-rose-800 border border-rose-200">OCR</span>
-                        </div>
-                        <h3 id="popupTitle" class="text-base font-extrabold text-rose-950 mt-0.5">Scan Result</h3>
-                    </div>
-                </div>
-                <button type="button" onclick="closeIngredientPopup()" class="text-rose-800/70 hover:text-rose-950 text-lg font-bold px-1">&times;</button>
+    <div id="ingredientPopupModal" class="hidden fixed inset-0 z-[1100] bg-black/60 flex items-center justify-center p-4">
+        <div class="bg-white border border-rose-200 max-w-md w-full shadow-2xl overflow-hidden" style="border-radius:24px">
+            <div id="popupHero" class="relative px-5 pt-6 pb-4 text-center space-y-1.5">
+                <button type="button" onclick="closeIngredientPopup()" aria-label="Close" class="absolute right-3 top-3 w-8 h-8 flex items-center justify-center rounded-full bg-white/70 border border-rose-200 text-rose-800 text-lg font-bold leading-none">&times;</button>
+                <div id="popupStatusIcon" class="mx-auto w-[72px] h-[72px]"></div>
+                <div id="popupStatusBadge" class="text-2xl font-black tracking-wide">SAFE</div>
+                <span id="popupEngineBadge" class="theme-badge-neutral inline-block px-1.5 py-0.5 text-[9px] font-extrabold uppercase bg-rose-100 text-rose-800 border border-rose-200">OCR</span>
+                <h3 id="popupTitle" class="text-sm font-extrabold text-rose-950 leading-snug">Scan Result</h3>
+                <p id="popupProductName" class="hidden text-xs text-rose-800/80"></p>
             </div>
-
-            <div id="popupDetectedList" class="space-y-1.5 max-h-40 overflow-y-auto text-xs"></div>
-
-            <!-- Syubhah Guidance Box (Shown when status is doubtful/syubhah) -->
-            <div id="popupSyubhahAdviceBox" class="hidden theme-status-warning bg-amber-50 border border-amber-300 p-3 space-y-1">
+            <div class="px-5 pb-5 space-y-3">
+                <details id="popupFindingsBox" open class="border border-rose-200 bg-rose-50/40 px-3 py-2">
+                    <summary id="popupFindingsTitle" class="text-xs font-extrabold text-rose-950 cursor-pointer">Details (0)</summary>
+                    <div id="popupDetectedList" class="pt-2 space-y-1.5 text-xs"></div>
+                </details>
+                <div id="popupSyubhahAdviceBox" class="hidden theme-status-warning bg-amber-50 border border-amber-300 p-3 space-y-1">
                 <div id="popupSyubhahAdviceTitle" class="text-xs font-extrabold text-amber-950 flex items-center gap-1.5">
                     <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
                     <span>Syubhah Guide:</span>
@@ -920,32 +935,16 @@
                     Better to <strong>avoid</strong> it unless there is a Halal logo or certainty about the animal/alcohol source. <strong>Safe to eat</strong> only if you are sure the source is plant-based or verified safe.
                 </p>
             </div>
-
-            <!-- Auto-Prompt Save to Konbini List (Shown when status is Halal) -->
-            <div id="popupHalalSavePromptBox" class="hidden theme-status-success bg-emerald-50 border border-emerald-300 p-3 space-y-2">
-                <div class="flex items-center gap-1.5">
-                    <svg class="w-4 h-4 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                    <span id="popupHalalSavePromptTitle" class="text-xs font-extrabold text-emerald-950">Save this Halal product to your Konbini list?</span>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="popupSaveBtn" type="button" onclick="saveScannedToKonbini()" class="py-2.5 text-xs font-extrabold bg-crimson-600 hover:bg-crimson-700 text-white transition active:scale-95">Save to Products</button>
+                    <button id="popupShareBtn" type="button" onclick="shareScanResult()" class="py-2.5 text-xs font-extrabold border border-rose-200 bg-white text-rose-900 transition active:scale-95">Share</button>
                 </div>
-                <p id="popupHalalSavePromptDesc" class="text-[11px] text-emerald-900">
-                    Keep it in your Konbini food list for easy reference later.
-                </p>
-                <div class="grid grid-cols-2 gap-2 pt-0.5">
-                    <button id="popupHalalSaveYesBtn" type="button" onclick="saveScannedHalalToKonbini()" class="py-2 px-3 text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white transition active:scale-95">
-                        Yes, Save
-                    </button>
-                    <button id="popupHalalSaveNoBtn" type="button" onclick="dismissHalalSavePrompt()" class="theme-cancel-btn py-2 px-3 text-xs font-bold bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 transition">No</button>
-                </div>
+                <details class="border border-rose-200 bg-rose-50/40 px-3 py-2">
+                    <summary class="text-xs font-extrabold text-rose-950 cursor-pointer">Extracted Text</summary>
+                    <p id="popupRawText" class="pt-2 text-[11px] text-rose-900/85 whitespace-pre-wrap break-words max-h-40 overflow-y-auto"></p>
+                </details>
+                <button type="button" onclick="closeIngredientPopup()" class="theme-cancel-btn w-full py-2.5 text-xs font-bold border border-rose-200 text-rose-900">Close</button>
             </div>
-
-            <div class="bg-rose-50/70 p-2.5 border border-rose-200">
-                <div class="text-[10px] font-bold uppercase text-rose-800/75 mb-1">Extracted Text</div>
-                <p id="popupRawText" class="text-[11px] text-rose-950 break-words max-h-20 overflow-y-auto font-mono"></p>
-            </div>
-
-            <button id="popupCloseBtn" type="button" onclick="closeIngredientPopup()" class="w-full py-2.5 text-xs font-extrabold bg-rose-950 text-white">
-                Got It
-            </button>
         </div>
     </div>
 
@@ -1547,9 +1546,13 @@ const I18N_ROWS = [
 ["Map","Peta","地図"],["Places","Tempat","場所"],["Weather","Cuaca","天気"],["Prayer times","Waktu solat","礼拝時間"],["Text recognition","Pengecaman teks","文字認識"],
 ["Halal status in this app is a guide based on available data. It is not a halal certificate. Always verify with the package, the shop or a qualified source.","Status halal dalam app ini ialah panduan berdasarkan data yang ada. Ia bukan sijil halal. Sentiasa sahkan dengan bungkusan, kedai atau sumber yang berkelayakan.","このアプリのハラール表示は、利用可能なデータに基づく目安です。ハラール認証ではありません。必ずパッケージ、お店、または信頼できる情報源で確認してください。"],
 ["Restore","Pulihkan","復元"],["OK","OK","OK"],["Yes","Ya","はい"],
-["Twist with two fingers to rotate. Tap the compass to face north.","Putar dengan dua jari untuk memutar peta. Ketuk kompas untuk menghadap utara.","2本の指でひねると地図が回転します。コンパスをタップすると北向きに戻ります。"]
+["Twist with two fingers to rotate. Tap the compass to face north.","Putar dengan dua jari untuk memutar peta. Ketuk kompas untuk menghadap utara.","2本の指でひねると地図が回転します。コンパスをタップすると北向きに戻ります。"],
+["SAFE","SELAMAT","問題なし"],["Details","Butiran","詳細"],["Save to Products","Simpan ke Produk","商品に保存"],["Share","Kongsi","共有"],
+["Copied to clipboard.","Disalin ke papan klip.","クリップボードにコピーしました。"],["Could not share.","Tidak dapat berkongsi.","共有できませんでした。"],
+["No places in this view","Tiada tempat dalam paparan ini","この範囲に場所はありません"],["No places in this view.","Tiada tempat dalam paparan ini.","この範囲に場所はありません。"]
 ];
 const I18N_PATS = [
+[/^Flagged ingredients \((\d+)\)$/,"Bahan ditandakan ($1)","注意が必要な成分（$1）"],[/^Details \((\d+)\)$/,"Butiran ($1)","詳細（$1）"],
 [/^(\d+) min walk$/,"jalan kaki $1 min","徒歩$1分"],[/^(\d+)° from north$/,"$1° dari utara","北から$1°"],[/^(\d+) min ago$/,"$1 min lalu","$1分前"],[/^(\d+) h ago$/,"$1 j lalu","$1時間前"],[/^(\d+) d ago$/,"$1 hari lalu","$1日前"],
 [/^(\d+) places found nearby$/,"$1 tempat ditemui berdekatan","近くで$1件見つかりました"],
 [/^(\d+) places$/,"$1 tempat","$1件"],[/^(\d+) results$/,"$1 hasil","$1件の結果"],[/^(\d+) in view$/,"$1 dalam paparan","表示範囲に$1件"],[/^(\d+) items$/,"$1 item","$1件"],
@@ -1938,6 +1941,7 @@ const I18N_PATS = [
             document.getElementById('confirmModal').addEventListener('click', e => { if (e.target.id === 'confirmModal') closeConfirm(false); });
             renderPrayerSettings();
             renderScanHistory();
+            renderGuideIcons();
             document.addEventListener('click', e => { if (!e.target.closest('#catDropdownBtn, #catDropdownList')) { const cl = document.getElementById('catDropdownList'); if (cl) cl.classList.add('hidden'); } });
             initSheet();
             syncHeaderHeight();
@@ -2055,7 +2059,7 @@ function setKonbiniView(v) {
         let sheetState = 'peek', sheetFullH = 0;
         function sheetHeights() {
             const c = document.getElementById('placesSheet').parentElement.clientHeight || 400;
-            return { peek: 60, half: Math.round(c * 0.46), full: Math.round(c * 0.82) };
+            return { peek: 84, half: Math.round(c * 0.46), full: Math.round(c * 0.82) };
         }
         function sheetEls() {
             return { sh: document.getElementById('placesSheet'), ctl: Array.from(document.querySelectorAll('.sheet-wrap .maplibregl-ctrl-bottom-left, .sheet-wrap .maplibregl-ctrl-bottom-right')), prompt: document.getElementById('longPressPromptBar') };
@@ -2114,6 +2118,10 @@ function setKonbiniView(v) {
             handle.addEventListener('pointerup', end);
             handle.addEventListener('pointercancel', end);
             window.addEventListener('resize', debounce(() => setSheet(sheetState), 200));
+            const body = document.getElementById('sheetBody');
+            let ty = 0, atTop = false;
+            body.addEventListener('touchstart', e => { ty = e.touches[0].clientY; atTop = body.scrollTop <= 0; }, { passive: true });
+            body.addEventListener('touchend', e => { if (atTop && sheetState !== 'peek' && e.changedTouches[0].clientY - ty > 70) setSheet(sheetState === 'full' ? 'half' : 'peek'); }, { passive: true });
             setSheet('peek');
         }
 
@@ -2392,6 +2400,7 @@ function setKonbiniView(v) {
                 const api = {
                     on(ev, fn) { if (ev === 'click') handlers.push(fn); return api; },
                     addTo(target) { if (target && target.addLayer) target.addLayer(api); gm.addTo(mapAdapter._map); return api; },
+                    getElement() { return el; },
                     remove() { gm.remove(); return api; }
                 };
                 return api;
@@ -2583,6 +2592,7 @@ function setKonbiniView(v) {
         }
 
         function decoratePlaceCard(p) {
+            highlightMarker(p.id);
             const ref = userPos || (mapInstance ? mapInstance.getCenter() : null);
             const parts = [];
             if (ref) {
@@ -2650,6 +2660,14 @@ function setKonbiniView(v) {
         }
 
         const markerCache = new Map();
+        let selMarkerEl = null;
+        function highlightMarker(id) {
+            if (selMarkerEl) selMarkerEl.classList.remove('pin-selected');
+            selMarkerEl = null;
+            markerCache.forEach((m, key) => {
+                if (key.startsWith(id + '|')) { const el = m.getElement && m.getElement(); if (el) { el.classList.add('pin-selected'); selMarkerEl = el; } }
+            });
+        }
         let listDirty = false, lastFiltered = [];
         function renderMapMarkers() {
             if (!markersLayer) return;
@@ -2671,6 +2689,9 @@ function setKonbiniView(v) {
             const searching = placeQuery.trim() !== '';
             document.getElementById('placesCountBadge').textContent = `${filtered.length} ${searching ? 'results' : 'in view'}`;
             document.getElementById('directoryHeading').textContent = searching ? 'Search results' : 'Places in this area';
+            const near = filtered[0], peekEl = document.getElementById('sheetPeekInfo');
+            if (peekEl) peekEl.textContent = near ? `${near.name}${near._d != null ? ' • ' + (near._d < 1 ? Math.round(near._d * 1000) + ' m' : near._d.toFixed(1) + ' km') : ''}` : 'No places in this view';
+            if (selectedPlace) highlightMarker(selectedPlace.id);
             if (sheetState === 'peek') listDirty = true; else renderPlacesList();
             if (!selectedPlace && filtered.length > 0) selectPlace(filtered[0], false);
         }
@@ -2680,7 +2701,7 @@ function setKonbiniView(v) {
             const filtered = lastFiltered;
             const dirList = document.getElementById('placesDirectoryList');
             dirList.innerHTML = filtered.length === 0
-                ? `<div class="col-span-full text-xs text-rose-800/70 py-4 text-center">Nothing in this view. Move the map or tap "Find Halal Nearby".</div>`
+                ? `<div class="col-span-full text-center py-5 space-y-2"><p class="text-xs text-rose-800/80">No places in this view.</p><button type="button" onclick="findNearbyHalal()" class="px-4 py-2 text-xs font-extrabold bg-crimson-600 text-white rounded-full active:scale-95 transition">Search this area</button></div>`
                 : filtered.slice(0, 60).map(p => `
                     <button type="button" onclick="focusPlaceById('${esc(p.id)}')" class="theme-subcard text-left p-3 bg-rose-50/60 hover:bg-rose-100/70 border border-rose-200 transition space-y-1">
                         <div class="flex items-center justify-between gap-1">
@@ -3384,9 +3405,7 @@ const SCAN_HIST_KEY = 'jhc_scan_hist';
             if (!box) return;
             const items = getScanHistory();
             box.classList.toggle('hidden', items.length === 0);
-            const cls = { halal: 'bg-emerald-100 text-emerald-800', doubtful: 'bg-amber-100 text-amber-800', haram: 'bg-rose-100 text-rose-800' };
-            const lbl = { halal: 'HALAL', doubtful: 'SYUBHAH', haram: 'HARAM' };
-            list.innerHTML = items.map((it, i) => `<button type="button" onclick="openScanHistory(${i})" class="w-full flex items-center gap-2 text-left px-2 py-1.5 border border-rose-200 bg-rose-50/50 hover:bg-rose-100/60"><span class="shrink-0 w-[64px] text-center px-1 py-0.5 text-[9px] font-extrabold ${cls[it.status] || cls.doubtful}">${lbl[it.status] || 'SYUBHAH'}</span><span class="flex-1 min-w-0 truncate text-[11px] font-bold text-rose-950">${esc(it.productName || it.title)}</span><span class="shrink-0 text-[10px] text-rose-800/70">${esc(timeAgo(it.t))}</span></button>`).join('');
+            list.innerHTML = items.map((it, i) => { const st = STATUS[it.status] || STATUS.doubtful; return `<button type="button" onclick="openScanHistory(${i})" class="w-full flex items-center gap-2 text-left px-2 py-1.5 border border-rose-200 bg-rose-50/50 hover:bg-rose-100/60"><span class="shrink-0 w-[84px] flex items-center gap-1.5">${statusSvg(it.status, 18)}<span class="text-[9px] font-extrabold" style="color:${st.color}">${st.label}</span></span><span class="flex-1 min-w-0 truncate text-[11px] font-bold text-rose-950">${esc(it.productName || it.title)}</span><span class="shrink-0 text-[10px] text-rose-800/70">${esc(timeAgo(it.t))}</span></button>`; }).join('');
         }
         function openScanHistory(i) { const it = getScanHistory()[i]; if (it) showIngredientResultPopup(it, it.engine, true); }
         function highlightRawText(result) {
@@ -3413,68 +3432,71 @@ const SCAN_HIST_KEY = 'jhc_scan_hist';
             if (!fromHistory) saveScanHistory(result, engineLabel);
         }
 
+        const STATUS = {
+            halal: { label: 'SAFE', color: '#16a34a', tint: 'rgba(22,163,74,.13)' },
+            doubtful: { label: 'SYUBHAH', color: '#f97316', tint: 'rgba(249,115,22,.15)' },
+            haram: { label: 'HARAM', color: '#dc2626', tint: 'rgba(220,38,38,.13)' }
+        };
+        // original minimalist marks: circle + tick (safe), rounded triangle + ! (syubhah), octagon + cross (haram)
+        function statusSvg(status, size = 24) {
+            const s = STATUS[status] ? status : 'doubtful', c = STATUS[s].color;
+            const shape = s === 'halal'
+                ? `<circle cx="24" cy="24" r="22" fill="${c}"/><path d="M14 25l7 7 13-15" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`
+                : s === 'haram'
+                    ? `<path d="M16 3h16l13 13v16L32 45H16L3 32V16z" fill="${c}" stroke="${c}" stroke-width="2" stroke-linejoin="round"/><path d="M17 17l14 14M31 17L17 31" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`
+                    : `<path d="M24 7L42 38H6z" fill="${c}" stroke="${c}" stroke-width="6" stroke-linejoin="round"/><path d="M24 18v10" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><circle cx="24" cy="33.5" r="2.6" fill="#fff"/>`;
+            return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">${shape}</svg>`;
+        }
+        function renderGuideIcons() {
+            document.querySelectorAll('[data-status-icon]').forEach(el => { el.innerHTML = statusSvg(el.getAttribute('data-status-icon'), parseInt(el.getAttribute('data-size'), 10) || 20); });
+        }
         function showIngredientResultPopupBase(result, engineLabel = 'OCR') {
             lastScannedData = result;
-            const iconEl = document.getElementById('popupStatusIcon');
-            const badgeEl = document.getElementById('popupStatusBadge');
-            const engineEl = document.getElementById('popupEngineBadge');
-            const titleEl = document.getElementById('popupTitle');
-            const listEl = document.getElementById('popupDetectedList');
-            const syubhahBox = document.getElementById('popupSyubhahAdviceBox');
-            const halalPromptBox = document.getElementById('popupHalalSavePromptBox');
-
-            engineEl.textContent = engineLabel;
-            titleEl.textContent = result.title;
+            const st = STATUS[result.status] || STATUS.doubtful;
+            document.getElementById('popupStatusIcon').innerHTML = statusSvg(result.status, 72);
+            const badge = document.getElementById('popupStatusBadge');
+            badge.textContent = st.label; badge.style.color = st.color;
+            document.getElementById('popupHero').style.background = `linear-gradient(180deg, ${st.tint}, transparent)`;
+            document.getElementById('popupEngineBadge').textContent = engineLabel;
+            document.getElementById('popupTitle').textContent = result.title;
+            const pn = document.getElementById('popupProductName');
+            pn.textContent = result.productName || ''; pn.classList.toggle('hidden', !result.productName);
             document.getElementById('popupRawText').textContent = result.rawText || 'N/A';
-
-            syubhahBox.classList.add('hidden');
-            halalPromptBox.classList.add('hidden');
-
-            if (result.status === 'haram') {
-                iconEl.textContent = '✕';
-                iconEl.className = 'w-10 h-10 flex items-center justify-center text-lg font-black bg-rose-100 text-rose-800';
-                badgeEl.textContent = 'HARAM';
-                badgeEl.className = 'px-2 py-0.5 text-[10px] font-extrabold uppercase bg-rose-100 text-rose-800';
-            } else if (result.status === 'doubtful') {
-                iconEl.textContent = '!';
-                iconEl.className = 'w-10 h-10 flex items-center justify-center text-lg font-black bg-amber-100 text-amber-800';
-                badgeEl.textContent = 'SYUBHAH';
-                badgeEl.className = 'px-2 py-0.5 text-[10px] font-extrabold uppercase bg-amber-100 text-amber-800';
-                syubhahBox.classList.remove('hidden');
-            } else {
-                iconEl.textContent = '✓';
-                iconEl.className = 'w-10 h-10 flex items-center justify-center text-lg font-black bg-emerald-100 text-emerald-800';
-                badgeEl.textContent = 'LIKELY HALAL';
-                badgeEl.className = 'px-2 py-0.5 text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800';
-                halalPromptBox.classList.remove('hidden');
-            }
-
-            listEl.innerHTML = (result.findings || []).map(f => `
+            const fl = result.findings || [];
+            const box = document.getElementById('popupFindingsBox');
+            box.classList.toggle('hidden', fl.length === 0); box.open = true;
+            document.getElementById('popupFindingsTitle').textContent = `${result.status === 'halal' ? 'Details' : 'Flagged ingredients'} (${fl.length})`;
+            document.getElementById('popupDetectedList').innerHTML = fl.map(f => `
                 <div class="theme-subcard p-2.5 bg-rose-50/70 border border-rose-200">
                     <div class="font-extrabold text-rose-950">${esc(f.label)}</div>
                     <div class="text-rose-900/80 mt-0.5">${esc(f.detail)}</div>
-                </div>
-            `).join('');
-
+                </div>`).join('');
+            document.getElementById('popupSyubhahAdviceBox').classList.toggle('hidden', result.status !== 'doubtful');
             document.getElementById('ingredientPopupModal').classList.remove('hidden');
+        }
+        function saveScannedToKonbini() {
+            const s = lastScannedData || {};
+            closeIngredientPopup(); openAddKonbiniModal();
+            document.getElementById('konbiniProdName').value = s.productName || 'Scanned Konbini Product';
+            document.getElementById('konbiniProdStatus').value = ['halal', 'doubtful', 'haram'].includes(s.status) ? s.status : 'doubtful';
+            document.getElementById('konbiniProdNotes').value = s.rawText ? `Ingredients: ${s.rawText.slice(0, 140)}` : 'Checked via scanner';
+        }
+        async function shareScanResult() {
+            const r = lastScannedData || {}, st = STATUS[r.status] || STATUS.doubtful;
+            const text = `${r.productName || r.title} - ${st.label}\n` + (r.findings || []).map(f => '• ' + f.label).join('\n') + '\nChecked with Japan Halal Companion (a guide only, not a halal certificate).';
+            try {
+                if (navigator.share) await navigator.share({ title: 'Ingredient check', text });
+                else { await navigator.clipboard.writeText(text); showToast('Copied to clipboard.'); }
+            } catch (e) { if (!e || e.name !== 'AbortError') showToast('Could not share.'); }
         }
 
         function closeIngredientPopup() {
             document.getElementById('ingredientPopupModal').classList.add('hidden');
         }
 
-        function dismissHalalSavePrompt() {
-            document.getElementById('popupHalalSavePromptBox').classList.add('hidden');
-        }
+        
 
-        function saveScannedHalalToKonbini() {
-            const scanned = lastScannedData || {};
-            closeIngredientPopup();
-            openAddKonbiniModal();
-            document.getElementById('konbiniProdName').value = scanned.productName || 'Scanned Halal Konbini Product';
-            document.getElementById('konbiniProdStatus').value = 'halal';
-            document.getElementById('konbiniProdNotes').value = scanned.rawText ? `Ingredients: ${scanned.rawText.slice(0, 140)}` : 'Verified Halal via scanner';
-        }
+        
 
         // =====================================================================
         // 6. KONBINI FOOD GUIDE (CRUD & 1:1 IMAGE CROPPER)
@@ -4058,7 +4080,7 @@ let konbiniQuery = '', konbiniSort = 'default';
             const now = new Date();
             document.getElementById('prayerDateDisplay').textContent = `${cityInfo.name} • ${now.toLocaleDateString(LOCALE(), { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' })}`;
             const grid = document.getElementById('prayerTimesGrid');
-            grid.innerHTML = `<div class="col-span-full text-xs text-rose-800/70 py-4 text-center">Loading prayer times...</div>`;
+            grid.innerHTML = '<div class="skel h-[74px]"></div>'.repeat(6);
             try {
                 const ck = `pt2_${cityKey === 'gps' ? 'g' + cityInfo.lat.toFixed(1) + '_' + cityInfo.lng.toFixed(1) : cityKey}_m${ptMethod}s${ptSchool}_${now.toDateString().replace(/\s/g, '')}`;
                 let data = cacheGet(ck, 86400000);
