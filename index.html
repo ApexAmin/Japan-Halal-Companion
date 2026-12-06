@@ -2801,6 +2801,24 @@ function getGps(onFix, onFail) {
             navigator.geolocation.getCurrentPosition(p => onFix(p.coords.latitude, p.coords.longitude), onFail, { enableHighAccuracy: false, maximumAge: 60000, timeout: 10000 });
         }
 
+// short place name for the weather chip (suburb / ward / city), from OpenStreetMap's reverse geocoder; cached on the phone
+        async function placeNameFor(lat, lng) {
+            const lang = currentLang === 'ja' ? 'ja' : 'en';
+            const key = `geo_${lang}_${lat.toFixed(3)}_${lng.toFixed(3)}`;
+            const cached = cacheGet(key, 30 * 86400000);
+            if (cached) return cached;
+            const ctl = new AbortController();
+            const to = setTimeout(() => ctl.abort(), 4000);
+            try {
+                const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&addressdetails=1&accept-language=${lang}&lat=${lat}&lon=${lng}`, { signal: ctl.signal });
+                if (!r.ok) throw new Error('geocode ' + r.status);
+                const j = await r.json(), a = j.address || {};
+                const name = String(a.suburb || a.neighbourhood || a.quarter || a.city_district || a.city || a.town || a.village || a.municipality || a.county || '').trim().slice(0, 28);
+                if (name) cacheSet(key, name);
+                return name;
+            } catch (e) { return ''; } finally { clearTimeout(to); }
+        }
+
         function applyGpsFix(latitude, longitude) {
             if (mapInstance) {
                 mapInstance.setView([latitude, longitude], 14, { animate: false });
@@ -2813,7 +2831,8 @@ function getGps(onFix, onFail) {
             renderRegionDropdown();
             renderMapMarkers();
             findNearbyHalal();
-            fetchWeatherForCoords(latitude, longitude, 'Current Location');
+            document.getElementById('mapWeatherCity').textContent = '…';
+            placeNameFor(latitude, longitude).then(name => fetchWeatherForCoords(latitude, longitude, name || 'Current Location'));
             prayerGps = { name: 'My location', lat: latitude, lng: longitude };
             const opt = document.getElementById('prayerGpsOption');
             if (opt) { opt.hidden = false; opt.disabled = false; document.getElementById('prayerCitySelect').value = 'gps'; }
