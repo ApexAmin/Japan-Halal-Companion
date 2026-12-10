@@ -446,6 +446,21 @@
         .pin-selected > div { transform: scale(1.3); box-shadow: 0 0 0 4px rgba(225, 29, 72, .35), 0 3px 8px rgba(0, 0, 0, .45) !important; }
         .pin-selected::after { content: ""; position: absolute; inset: -6px; border-radius: 9999px; border: 2px solid #e11d48; pointer-events: none; animation: pinPulse 1.4s ease-out 3; }
         @keyframes pinPulse { 0% { transform: scale(.8); opacity: .9; } 100% { transform: scale(1.7); opacity: 0; } }
+        /* grab handle on bottom-sheet dialogs (phones only) */
+        .sheet-grabber { position: sticky; top: 0; z-index: 3; display: none; justify-content: center; padding: 6px 0 10px; background: inherit; touch-action: none; cursor: grab; }
+        .sheet-grabber i { display: block; width: 40px; height: 4px; border-radius: 9999px; background: #f3a6bd; }
+        body.app-dark .sheet-grabber i { background: #5a2a3d; }
+        @media (max-width: 640px) { .sheet-grabber { display: flex; } }
+        /* collapsed sheet: just the grab bar and the nearest place, flush with the bottom */
+        .is-peek #sheetHeadRow { display: none; }
+        .is-peek #sheetPeekInfo { margin-top: 0; }
+        #sheetBody { transition: opacity .2s ease; }
+        .is-peek #sheetBody { opacity: 0; pointer-events: none; }
+        .map-north .maplibregl-ctrl-bottom-left .maplibregl-ctrl-group { display: none; }
+        /* fixed-size weather / prayer chips, scrollable prayer card, Arabic text */
+        #mapWeatherBadge, #mapPrayerBadge { width: 124px; }
+        #prayerModal > div { overflow-y: auto; }
+        .niat-ar { font-family: 'Geeza Pro', 'Noto Naskh Arabic', 'Traditional Arabic', 'Amiri', 'Scheherazade New', serif; font-size: 1.3rem; line-height: 2.1; text-align: right; color: inherit; }
         @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
     </style>
 </head>
@@ -504,18 +519,18 @@
                     <!-- Right-side actions -->
                     <div id="mapActions" class="absolute right-2.5 z-[500] flex flex-col items-end gap-2" style="top: calc(env(safe-area-inset-top, 0px) + 112px)">
                         <div class="flex flex-col items-stretch gap-1.5">
-                            <button id="mapWeatherBadge" type="button" onclick="openWeatherForecastModal()" class="theme-subcard rounded-full bg-white/95 hover:bg-rose-50  border border-rose-200 px-3 py-1.5 shadow-md flex items-center gap-1.5 text-left transition active:scale-95" title="Tap for 3-Hour / 5-Day Weather">
+                            <button id="mapWeatherBadge" type="button" onclick="openWeatherForecastModal()" class="theme-subcard rounded-full bg-white/95 hover:bg-rose-50  border border-rose-200 px-3 py-1.5 shadow-md flex items-center gap-1.5 text-left w-[124px] overflow-hidden transition active:scale-95" title="Tap for 3-Hour / 5-Day Weather">
                         <span id="mapWeatherIcon" class="text-crimson-600 flex items-center justify-center">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
                         </span>
-                        <div class="leading-tight">
+                        <div class="leading-tight min-w-0 flex-1">
                             <div id="mapWeatherTemp" class="text-xs font-black text-rose-950">--°C</div>
-                            <div id="mapWeatherCity" class="text-[9px] font-bold text-rose-700 truncate max-w-[96px]">Tokyo</div>
+                            <div id="mapWeatherCity" class="text-[9px] font-bold text-rose-700 truncate">Tokyo</div>
                         </div>
                     </button>
-                            <button id="mapPrayerBadge" type="button" onclick="openPrayerModal()" class="theme-subcard rounded-full bg-white/95 hover:bg-rose-50 border border-rose-200 px-3 py-1.5 shadow-md flex items-center gap-1.5 text-left transition active:scale-95" title="Tap for Prayer Times">
+                            <button id="mapPrayerBadge" type="button" onclick="openPrayerModal()" class="theme-subcard rounded-full bg-white/95 hover:bg-rose-50 border border-rose-200 px-3 py-1.5 shadow-md flex items-center gap-1.5 text-left w-[124px] overflow-hidden transition active:scale-95" title="Tap for Prayer Times">
                         <span class="text-emerald-700 flex items-center justify-center"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span>
-                        <div class="leading-tight">
+                        <div class="leading-tight min-w-0 flex-1">
                             <div id="mapPrayerTime" class="text-xs font-black text-rose-950">--:--</div>
                             <div id="mapPrayerName" class="text-[9px] font-bold text-rose-700 uppercase">Prayer</div>
                         </div>
@@ -560,7 +575,7 @@
                     <div id="placesSheet" class="places-sheet bg-white border-t border-rose-200 shadow-2xl flex flex-col" style="height:60px">
                         <div id="sheetHandle" class="sheet-handle px-3 pt-2 pb-2 select-none cursor-grab">
                             <div class="mx-auto w-10 h-1 bg-rose-200 rounded-full mb-2"></div>
-                            <div class="flex items-center justify-between gap-2">
+                            <div id="sheetHeadRow" class="flex items-center justify-between gap-2">
                                 <h2 id="directoryHeading" class="min-w-0 truncate text-xs font-extrabold uppercase tracking-wider text-rose-800">Verified Places & Saved Pins</h2>
                                 <span id="placesCountBadge" class="shrink-0 text-xs font-bold text-rose-700">0 places</span>
                             </div>
@@ -799,6 +814,10 @@
                     <li>Train stations like Tokyo Station, Shinjuku, Osaka Station, and Kyoto Station offer Tourist Information desks that can direct you to nearby quiet prayer spaces.</li>
                     <li>Carry a compact pocket prayer mat and portable wudu spray bottle when exploring rural areas.</li>
                 </ul>
+            </details>
+            <details id="niatGuide" class="border border-rose-200 bg-rose-50/60 px-3 py-2">
+                <summary class="text-xs font-extrabold text-rose-950 cursor-pointer">Niat Jamak &amp; Qasar (Guide)</summary>
+                <div id="niatBody" class="pt-2 space-y-3"></div>
             </details>
             <button type="button" onclick="closePrayerModal()" class="w-full py-2.5 text-sm font-extrabold bg-rose-950 hover:bg-rose-900 text-white">Close</button>
         </div>
@@ -1112,7 +1131,7 @@
             <!-- Map theme -->
             <div class="space-y-1.5">
                 <label class="block text-xs font-bold text-rose-900">Map Theme</label>
-                <div id="mapThemeList" class="grid grid-cols-5 gap-1.5"></div>
+                <div id="mapThemeList" class="grid grid-cols-3 gap-1.5"></div>
                 <p class="text-[10px] text-rose-800/70">Light or dark follows the app theme.</p>
             </div>
 
@@ -1549,7 +1568,8 @@ const I18N_ROWS = [
 ["Twist with two fingers to rotate. Tap the compass to face north.","Putar dengan dua jari untuk memutar peta. Ketuk kompas untuk menghadap utara.","2本の指でひねると地図が回転します。コンパスをタップすると北向きに戻ります。"],
 ["SAFE","SELAMAT","問題なし"],["Details","Butiran","詳細"],["Save to Products","Simpan ke Produk","商品に保存"],["Share","Kongsi","共有"],
 ["Copied to clipboard.","Disalin ke papan klip.","クリップボードにコピーしました。"],["Could not share.","Tidak dapat berkongsi.","共有できませんでした。"],
-["No places in this view","Tiada tempat dalam paparan ini","この範囲に場所はありません"],["No places in this view.","Tiada tempat dalam paparan ini.","この範囲に場所はありません。"]
+["No places in this view","Tiada tempat dalam paparan ini","この範囲に場所はありません"],["No places in this view.","Tiada tempat dalam paparan ini.","この範囲に場所はありません。"],
+["Niat Jamak & Qasar (Guide)","Niat Jamak & Qasar (Panduan)","ジャムア・カスルの意図（ガイド）"]
 ];
 const I18N_PATS = [
 [/^Flagged ingredients \((\d+)\)$/,"Bahan ditandakan ($1)","注意が必要な成分（$1）"],[/^Details \((\d+)\)$/,"Butiran ($1)","詳細（$1）"],
@@ -1941,7 +1961,13 @@ const I18N_PATS = [
             document.getElementById('confirmModal').addEventListener('click', e => { if (e.target.id === 'confirmModal') closeConfirm(false); });
             renderPrayerSettings();
             renderScanHistory();
+            renderNiat();
             renderGuideIcons();
+            enableSheetDismiss('settingsModal', closeSettingsModal);
+            enableSheetDismiss('savePinModal', closeSavePinModal);
+            enableSheetDismiss('addKonbiniModal', closeAddKonbiniModal);
+            enableSheetDismiss('scanSourceModal', closeScanSourceModal);
+            enableSheetDismiss('ingredientPopupModal', closeIngredientPopup);
             document.addEventListener('click', e => { if (!e.target.closest('#catDropdownBtn, #catDropdownList')) { const cl = document.getElementById('catDropdownList'); if (cl) cl.classList.add('hidden'); } });
             initSheet();
             syncHeaderHeight();
@@ -2035,6 +2061,7 @@ const I18N_PATS = [
             i18nObs.disconnect();
             i18nWalk(document.body, lang);
             if (lang !== 'en') i18nObs.observe(document.body, I18N_OBS_OPTS);
+            renderNiat();
             if (prayerLoaded) renderPrayerTimes();
         }
 
@@ -2059,7 +2086,7 @@ function setKonbiniView(v) {
         let sheetState = 'peek', sheetFullH = 0;
         function sheetHeights() {
             const c = document.getElementById('placesSheet').parentElement.clientHeight || 400;
-            return { peek: 84, half: Math.round(c * 0.46), full: Math.round(c * 0.82) };
+            return { peek: Math.max(36, (document.getElementById('sheetHandle') || {}).offsetHeight || 44), half: Math.round(c * 0.46), full: Math.round(c * 0.82) };
         }
         function sheetEls() {
             return { sh: document.getElementById('placesSheet'), ctl: Array.from(document.querySelectorAll('.sheet-wrap .maplibregl-ctrl-bottom-left, .sheet-wrap .maplibregl-ctrl-bottom-right')), prompt: document.getElementById('longPressPromptBar') };
@@ -2080,6 +2107,7 @@ function setKonbiniView(v) {
             const sh = document.getElementById('placesSheet');
             if (!sh) return;
             sheetState = state;
+            sh.classList.toggle('is-peek', state === 'peek');
             const hs = sheetHeights();
             if (sheetFullH !== hs.full) { sheetFullH = hs.full; sh.style.height = hs.full + 'px'; }
             document.getElementById('sheetBody').style.paddingBottom = (hs.full - hs[state] + 12) + 'px';
@@ -2094,6 +2122,7 @@ function setKonbiniView(v) {
             handle.addEventListener('pointerdown', e => {
                 if (e.target.closest('#catDropdownBtn')) return;
                 dragging = true; startY = e.clientY; startVis = sh._visible || sheetHeights()[sheetState]; startState = sheetState; moved = 0; nextVis = startVis;
+                sh.classList.remove('is-peek');
                 sheetTransitions(false);
                 try { handle.setPointerCapture(e.pointerId); } catch (err) {}
             });
@@ -2122,6 +2151,7 @@ function setKonbiniView(v) {
             let ty = 0, atTop = false;
             body.addEventListener('touchstart', e => { ty = e.touches[0].clientY; atTop = body.scrollTop <= 0; }, { passive: true });
             body.addEventListener('touchend', e => { if (atTop && sheetState !== 'peek' && e.changedTouches[0].clientY - ty > 70) setSheet(sheetState === 'full' ? 'half' : 'peek'); }, { passive: true });
+            if (window.ResizeObserver) new ResizeObserver(() => { if (!dragging) setSheet(sheetState); }).observe(handle);
             setSheet('peek');
         }
 
@@ -2233,7 +2263,10 @@ function setKonbiniView(v) {
                 dark: { base: '#1a2030', water: '#0f2447', park: '#1f3340', building: '#272f45', road: '#38476a', casing: '#121828', major: '#5a74b0', majorCasing: '#26345a', roadScale: 0.7, rail: '#323d5a', label: '#c3d0f0', halo: '#121828' } },
             hinomaru: { name: 'Hinomaru',
                 light: { base: '#f2f0ee', water: '#cfd9e3', park: '#dde6d6', building: '#e4e0dc', road: '#ffffff', casing: '#d8d3ce', major: '#eb9a9f', majorCasing: '#d9747b', roadScale: 0.7, rail: '#d3cfcb', label: '#333333', halo: '#ffffff' },
-                dark: { base: '#202020', water: '#2a2f38', park: '#2a302a', building: '#303030', road: '#444444', casing: '#161616', major: '#b04a50', majorCasing: '#5a2226', roadScale: 0.7, rail: '#3a3a3a', label: '#e8e8e8', halo: '#161616' } }
+                dark: { base: '#202020', water: '#2a2f38', park: '#2a302a', building: '#303030', road: '#444444', casing: '#161616', major: '#b04a50', majorCasing: '#5a2226', roadScale: 0.7, rail: '#3a3a3a', label: '#e8e8e8', halo: '#161616' } },
+            washi: { name: 'Washi',
+                light: { base: '#f2eee4', water: '#b9d6d8', park: '#d3e0bd', building: '#e6dfd0', road: '#ffffff', casing: '#e0d9c9', major: '#ead9a6', majorCasing: '#d9c78a', rail: '#d6cfbf', label: '#3a423d', halo: '#fffaf0', roadScale: 0.85 },
+                dark: { base: '#141a17', water: '#0f2a2d', park: '#1a2a22', building: '#202a25', road: '#34413a', casing: '#0f1412', major: '#6a8f7c', majorCasing: '#2a3d33', rail: '#2b352f', label: '#cfe0d6', halo: '#0f1412', roadScale: 0.85 } }
         };
         let mapThemeId = lsGet('jhc_map_theme', 'waze');
         if (!MAP_THEMES[mapThemeId]) mapThemeId = 'waze';
@@ -2418,7 +2451,9 @@ function setKonbiniView(v) {
                 center: [139.6503, 35.6762], zoom: 10, minZoom: 2, maxZoom: 18,
                 maxPitch: 0, pitchWithRotate: false, dragRotate: true, attributionControl: true
             });
-            gl.addControl(new maplibregl.NavigationControl({ showCompass: true, showZoom: true, visualizePitch: false }), 'bottom-left');
+            gl.addControl(new maplibregl.NavigationControl({ showCompass: true, showZoom: false, visualizePitch: false }), 'bottom-left');
+            const syncNorth = () => gl.getContainer().classList.toggle('map-north', Math.abs(gl.getBearing()) < 0.5);
+            gl.on('rotate', syncNorth); syncNorth();
             mapAdapter._map = gl;
             mapInstance = mapAdapter;
             paintMapBg(document.body.classList.contains('app-dark'));
@@ -2994,8 +3029,20 @@ let startupRegion = null;
             return { label: 'Cloudy', svg: cloudSvg };
         }
 
+// keeps the weather chip a fixed size: drop generic words, abbreviate leading parts, or cut with an ellipsis
+        function shortPlace(name, max = 11) {
+            let s = String(name || '').replace(/\b(City|Ward|Station|District|Prefecture|Town|Village)\b/gi, '').replace(/[-\s](shi|ku|machi|cho|mura)$/i, '').replace(/\s+/g, ' ').trim();
+            if (s.length <= max) return s;
+            const parts = s.split(/[-\s]+/).filter(Boolean);
+            if (parts.length > 1) {
+                const abbr = parts.slice(0, -1).map(p => p[0].toUpperCase()).join('-') + '-' + parts[parts.length - 1];
+                return abbr.length <= max ? abbr : abbr.slice(0, max - 1) + '…';
+            }
+            return s.slice(0, max - 1) + '…';
+        }
+
         async function fetchWeatherForCoords(lat, lng, cityName) {
-            document.getElementById('mapWeatherCity').textContent = cityName;
+            document.getElementById('mapWeatherCity').textContent = shortPlace(cityName);
             try {
                 const ck = `wx_${lat.toFixed(2)}_${lng.toFixed(2)}`;
                 const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=6`;
@@ -3896,6 +3943,49 @@ let konbiniQuery = '', konbiniSort = 'default';
         }
 
         // ---------- themed confirm ----------
+        // bottom-sheet dialogs: drag the handle (or pull down from the top of the content) to close, like the places sheet
+        function enableSheetDismiss(modalId, closeFn) {
+            const modal = document.getElementById(modalId);
+            const card = modal && modal.firstElementChild;
+            if (!card) return;
+            const grab = document.createElement('div');
+            grab.className = 'sheet-grabber';
+            grab.innerHTML = '<i></i>';
+            card.prepend(grab);
+            let startY = 0, dy = 0, t0 = 0, dragging = false, raf = 0;
+            const reset = () => { card.style.transition = ''; card.style.transform = ''; };
+            grab.addEventListener('pointerdown', e => {
+                dragging = true; startY = e.clientY; dy = 0; t0 = performance.now();
+                card.style.transition = 'none';
+                try { grab.setPointerCapture(e.pointerId); } catch (err) {}
+            });
+            grab.addEventListener('pointermove', e => {
+                if (!dragging) return;
+                dy = Math.max(0, e.clientY - startY);
+                if (!raf) raf = requestAnimationFrame(() => { raf = 0; card.style.transform = `translate3d(0, ${dy}px, 0)`; });
+            });
+            const end = () => {
+                if (!dragging) return;
+                dragging = false;
+                if (raf) { cancelAnimationFrame(raf); raf = 0; }
+                const v = dy / Math.max(1, performance.now() - t0);
+                if (dy > 90 || (dy > 30 && v > 0.6)) {
+                    card.style.transition = 'transform .2s ease-in';
+                    card.style.transform = 'translate3d(0, 100%, 0)';
+                    setTimeout(() => { closeFn(); setTimeout(reset, 320); }, 190);
+                } else {
+                    card.style.transition = 'transform .22s cubic-bezier(.2, .9, .3, 1)';
+                    card.style.transform = '';
+                    setTimeout(() => { card.style.transition = ''; }, 240);
+                }
+            };
+            grab.addEventListener('pointerup', end);
+            grab.addEventListener('pointercancel', end);
+            let ty = 0, atTop = false;
+            card.addEventListener('touchstart', e => { ty = e.touches[0].clientY; atTop = card.scrollTop <= 0; }, { passive: true });
+            card.addEventListener('touchend', e => { if (atTop && window.innerWidth <= 640 && e.changedTouches[0].clientY - ty > 110) closeFn(); }, { passive: true });
+        }
+
         let confirmResolve = null;
         function appConfirm(message, okLabel) {
             return new Promise(resolve => {
@@ -4082,6 +4172,53 @@ let konbiniQuery = '', konbiniSort = 'default';
                 timeEl.textContent = n ? String(prayerTimings[n]).slice(0, 5) : '--:--';
             }
             document.querySelectorAll('#prayerTimesGrid [data-prayer]').forEach(el => el.classList.toggle('prayer-next', el.getAttribute('data-prayer') === n));
+        }
+
+        // ---------- niat for jamak & qasar: Arabic is built from parts so every line follows the same verified pattern ----------
+        const NIAT_P = {
+            zuhr: { ar: 'الظُّهْرِ', en: 'Zuhr', ms: 'Zohor', ja: 'ズフル' },
+            asr: { ar: 'الْعَصْرِ', en: 'Asr', ms: 'Asar', ja: 'アスル' },
+            maghrib: { ar: 'الْمَغْرِبِ', en: 'Maghrib', ms: 'Maghrib', ja: 'マグリブ' },
+            isha: { ar: 'الْعِشَاءِ', en: 'Isha', ms: 'Isyak', ja: 'イシャー' }
+        };
+        const NIAT_R = {
+            2: { ar: 'رَكْعَتَيْنِ', en: 'two rak\u02bfahs', ms: 'dua rakaat', ja: '2ラクア' },
+            3: { ar: 'ثَلَاثَ رَكَعَاتٍ', en: 'three rak\u02bfahs', ms: 'tiga rakaat', ja: '3ラクア' },
+            4: { ar: 'أَرْبَعَ رَكَعَاتٍ', en: 'four rak\u02bfahs', ms: 'empat rakaat', ja: '4ラクア' }
+        };
+        const NIAT_T = {
+            taqdim: { ar: 'تَقْدِيمٍ', en: "taqdim (early)", ms: 'taqdim', ja: 'タクディーム（早める）' },
+            takhir: { ar: 'تَأْخِيرٍ', en: "takhir (delayed)", ms: 'takhir', ja: 'タクヒール（遅らせる）' }
+        };
+        const NIAT_UI = {
+            en: { title: 'Niat Jamak & Qasar', cond: "For travellers (musafir) on a lawful journey of about 81 km or more to a known destination. Based on the Shafi'i school; wording varies slightly, so ask a local ustaz or mufti if unsure.", qasarRule: "Qasar shortens Zuhr, Asr and Isha from 4 to 2 rak'ahs. Subuh and Maghrib are not shortened.", jamakRule: "Jamak combines Zuhr + Asr, or Maghrib + Isha. Taqdim: both prayed in the time of the first prayer. Takhir: both prayed in the time of the second prayer.", takhirNote: "For jamak takhir, make the intention to delay while the first prayer's time is still running.", qasar: 'Qasar', taqdim: 'Jamak Taqdim', takhir: 'Jamak Takhir', combo: 'Jamak + Qasar (examples)', first: '1st prayer', second: '2nd prayer' },
+            ms: { title: 'Niat Jamak & Qasar', cond: 'Untuk musafir dalam perjalanan yang harus (bukan maksiat) sejauh kira-kira 81 km atau lebih ke destinasi yang tertentu. Mengikut mazhab Syafie; lafaz ada sedikit variasi, jadi rujuk ustaz atau mufti tempatan jika ragu.', qasarRule: 'Qasar memendekkan solat Zohor, Asar dan Isyak daripada 4 kepada 2 rakaat. Subuh dan Maghrib tidak diqasarkan.', jamakRule: 'Jamak menghimpunkan Zohor + Asar, atau Maghrib + Isyak. Taqdim: kedua-duanya dalam waktu solat pertama. Takhir: kedua-duanya dalam waktu solat kedua.', takhirNote: 'Bagi jamak takhir, berniat menangguhkan semasa waktu solat pertama masih berjalan.', qasar: 'Qasar', taqdim: 'Jamak Taqdim', takhir: 'Jamak Takhir', combo: 'Jamak + Qasar (contoh)', first: 'Solat pertama', second: 'Solat kedua' },
+            ja: { title: 'ジャムア・カスルの意図（ニーヤ）', cond: '合法的な旅で、目的地が決まっており、約81km以上の距離を移動する旅行者（ムサフィール）が対象です。シャーフィイー派に基づきます。表現に多少の違いがあるため、不明な点は現地のウスタズやムフティーに確認してください。', qasarRule: 'カスルは、ズフル・アスル・イシャーを4ラクアから2ラクアに短縮します。スブフとマグリブは短縮しません。', jamakRule: 'ジャムアは、ズフル＋アスル、またはマグリブ＋イシャーをまとめて行います。タクディーム：最初の礼拝の時間に両方を行う。タクヒール：2番目の礼拝の時間に両方を行う。', takhirNote: 'ジャムア・タクヒールでは、最初の礼拝の時間内に、遅らせる意図を立てます。', qasar: 'カスル（短縮）', taqdim: 'ジャムア・タクディーム', takhir: 'ジャムア・タクヒール', combo: 'ジャムア＋カスル（例）', first: '1回目', second: '2回目' }
+        };
+        function niatLine(p1, o, lang) {
+            const r = o.qasar ? 2 : (p1 === 'maghrib' ? 3 : 4);
+            const A = NIAT_P[p1], B = o.with ? NIAT_P[o.with] : null, T = o.type ? NIAT_T[o.type] : null, R = NIAT_R[r];
+            const ar = `أُصَلِّي فَرْضَ ${A.ar} ${R.ar}${o.qasar ? ' قَصْرًا' : ''}${B ? ` مَجْمُوعًا بِ${B.ar} جَمْعَ ${T.ar}` : ''} لِلَّهِ تَعَالَى`;
+            const tr = {
+                en: `I intend to perform the obligatory ${A.en} prayer, ${R.en}${o.qasar ? ', shortened (qasar)' : ''}${B ? `, combined with ${B.en} (jama\u02bf ${T.en})` : ''}, for Allah Ta\u02bfala.`,
+                ms: `Sahaja aku solat fardhu ${A.ms} ${R.ms}${o.qasar ? ' qasar' : ''}${B ? ` dihimpunkan dengan ${B.ms} jamak ${T.ms}` : ''} kerana Allah Taala.`,
+                ja: `アッラーのために、${A.ja}の義務礼拝（${R.ja}）${o.qasar ? 'を短縮（カスル）して' : ''}${B ? `、${B.ja}と合わせて（ジャムア・${T.ja}）` : ''}行います。`
+            }[lang];
+            return { ar, tr };
+        }
+        function renderNiat() {
+            const box = document.getElementById('niatBody');
+            if (!box) return;
+            const lang = NIAT_UI[currentLang] ? currentLang : 'en', U = NIAT_UI[lang];
+            const card = (label, line) => `<div class="bg-white border border-rose-200 p-2.5 space-y-1">${label ? `<div class="text-[10px] font-extrabold uppercase tracking-wide text-crimson-700">${esc(label)}</div>` : ''}<div class="niat-ar" dir="rtl" lang="ar">${line.ar}</div><div class="text-[11px] text-rose-900/85 leading-snug">${esc(line.tr)}</div></div>`;
+            const sect = (title, body) => `<div class="space-y-1.5"><h4 class="text-[11px] font-extrabold uppercase tracking-wide text-rose-800">${esc(title)}</h4>${body}</div>`;
+            const pair = (a, b, type, label) => `<div class="space-y-1.5"><div class="text-[11px] font-bold text-rose-950">${esc(NIAT_P[a][lang === 'ja' ? 'ja' : lang === 'ms' ? 'ms' : 'en'])} + ${esc(NIAT_P[b][lang === 'ja' ? 'ja' : lang === 'ms' ? 'ms' : 'en'])}</div>${card(U.first, niatLine(a, { with: b, type }, lang))}${card(U.second, niatLine(b, { with: a, type }, lang))}</div>`;
+            const pairs = [['zuhr', 'asr'], ['maghrib', 'isha']];
+            box.innerHTML = `<p class="text-[11px] text-rose-900/85 leading-relaxed">${esc(U.cond)}</p>`
+                + sect(U.qasar, `<p class="text-[11px] text-rose-900/85 leading-snug">${esc(U.qasarRule)}</p>` + ['zuhr', 'asr', 'isha'].map(p => card(NIAT_P[p][lang === 'ja' ? 'ja' : lang === 'ms' ? 'ms' : 'en'], niatLine(p, { qasar: true }, lang))).join(''))
+                + sect(U.taqdim, `<p class="text-[11px] text-rose-900/85 leading-snug">${esc(U.jamakRule)}</p>` + pairs.map(([a, b]) => pair(a, b, 'taqdim')).join(''))
+                + sect(U.takhir, `<p class="text-[11px] text-rose-900/85 leading-snug">${esc(U.takhirNote)}</p>` + pairs.map(([a, b]) => pair(a, b, 'takhir')).join(''))
+                + sect(U.combo, card(`${NIAT_P.zuhr[lang === 'ja' ? 'ja' : lang === 'ms' ? 'ms' : 'en']} + ${NIAT_P.asr[lang === 'ja' ? 'ja' : lang === 'ms' ? 'ms' : 'en']} (${NIAT_T.taqdim[lang === 'ja' ? 'ja' : lang === 'ms' ? 'ms' : 'en'].split(' ')[0]})`, niatLine('zuhr', { qasar: true, with: 'asr', type: 'taqdim' }, lang)) + card(`${NIAT_P.isha[lang === 'ja' ? 'ja' : lang === 'ms' ? 'ms' : 'en']} + ${NIAT_P.maghrib[lang === 'ja' ? 'ja' : lang === 'ms' ? 'ms' : 'en']} (${NIAT_T.takhir[lang === 'ja' ? 'ja' : lang === 'ms' ? 'ms' : 'en'].split(' ')[0]})`, niatLine('isha', { qasar: true, with: 'maghrib', type: 'takhir' }, lang)));
         }
 
         function openPrayerModal() {
