@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
     <title>Japan Halal Companion</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="icon-192.png">
     <meta name="theme-color" content="#be123c">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1142,6 +1144,12 @@
                 <p class="text-[10px] text-rose-800/70">Shows whole-phone drain while this app is open, not this app alone.</p>
             </div>
 
+            <!-- Install -->
+            <div id="installBox" class="hidden border border-rose-200 bg-rose-50/60 px-3 py-3 space-y-2">
+                <p id="installText" class="text-xs text-rose-900/85 leading-relaxed">Install this app for quick access and offline use.</p>
+                <button id="installBtn" type="button" onclick="installApp()" class="w-full py-2.5 text-xs font-extrabold bg-crimson-600 hover:bg-crimson-700 text-white transition active:scale-95">Install app</button>
+            </div>
+
             <!-- Prayer calculation -->
             <details class="border border-rose-200 bg-rose-50/40 px-3 py-2">
                 <summary class="text-xs font-extrabold text-rose-950 cursor-pointer">Prayer Calculation</summary>
@@ -1569,7 +1577,14 @@ const I18N_ROWS = [
 ["SAFE","SELAMAT","問題なし"],["Details","Butiran","詳細"],["Save to Products","Simpan ke Produk","商品に保存"],["Share","Kongsi","共有"],
 ["Copied to clipboard.","Disalin ke papan klip.","クリップボードにコピーしました。"],["Could not share.","Tidak dapat berkongsi.","共有できませんでした。"],
 ["No places in this view","Tiada tempat dalam paparan ini","この範囲に場所はありません"],["No places in this view.","Tiada tempat dalam paparan ini.","この範囲に場所はありません。"],
-["Niat Jamak & Qasar (Guide)","Niat Jamak & Qasar (Panduan)","ジャムア・カスルの意図（ガイド）"]
+["Niat Jamak & Qasar (Guide)","Niat Jamak & Qasar (Panduan)","ジャムア・カスルの意図（ガイド）"],
+["Install this app for quick access and offline use.","Pasang app ini untuk akses pantas dan penggunaan luar talian.","クイックアクセスとオフライン利用のため、このアプリをインストールしてください。"],
+["Install app","Pasang app","アプリをインストール"],
+["To install: tap Share, then \"Add to Home Screen\".","Untuk memasang: ketuk Kongsi, kemudian \"Tambah ke Skrin Utama\".","インストール方法：共有をタップし、「ホーム画面に追加」を選びます。"],
+["App installed.","App telah dipasang.","アプリをインストールしました。"],
+["You are offline - saved data only.","Anda luar talian - hanya data tersimpan.","オフラインです。保存済みのデータのみ利用できます。"],
+["Back online.","Kembali atas talian.","オンラインに戻りました。"],
+["Update installed. Reload to use the new version.","Kemas kini dipasang. Muat semula untuk guna versi baharu.","アップデートをインストールしました。再読み込みで新しいバージョンを使えます。"]
 ];
 const I18N_PATS = [
 [/^Flagged ingredients \((\d+)\)$/,"Bahan ditandakan ($1)","注意が必要な成分（$1）"],[/^Details \((\d+)\)$/,"Butiran ($1)","詳細（$1）"],
@@ -1962,6 +1977,7 @@ const I18N_PATS = [
             renderPrayerSettings();
             renderScanHistory();
             renderNiat();
+            initPwa();
             renderGuideIcons();
             enableSheetDismiss('settingsModal', closeSettingsModal);
             enableSheetDismiss('savePinModal', closeSavePinModal);
@@ -3943,6 +3959,41 @@ let konbiniQuery = '', konbiniSort = 'default';
         }
 
         // ---------- themed confirm ----------
+        // ---------- PWA: service worker, install button, offline notices ----------
+        let deferredInstall = null;
+        const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+        function showInstallBox(iosHint) {
+            if (isStandalone()) return;
+            const box = document.getElementById('installBox'); if (!box) return;
+            document.getElementById('installText').textContent = iosHint ? 'To install: tap Share, then "Add to Home Screen".' : 'Install this app for quick access and offline use.';
+            document.getElementById('installBtn').classList.toggle('hidden', !!iosHint);
+            box.classList.remove('hidden');
+        }
+        async function installApp() {
+            if (!deferredInstall) return;
+            deferredInstall.prompt();
+            try { await deferredInstall.userChoice; } catch (e) {}
+            deferredInstall = null;
+            document.getElementById('installBox').classList.add('hidden');
+        }
+        function initPwa() {
+            window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; showInstallBox(false); });
+            window.addEventListener('appinstalled', () => { deferredInstall = null; const b = document.getElementById('installBox'); if (b) b.classList.add('hidden'); showToast('App installed.'); });
+            if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !isStandalone()) showInstallBox(true);
+            window.addEventListener('offline', () => showToast('You are offline - saved data only.'));
+            window.addEventListener('online', () => showToast('Back online.'));
+            if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register('sw.js').then(reg => {
+                        reg.addEventListener('updatefound', () => {
+                            const w = reg.installing;
+                            if (w) w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) showToast('Update installed. Reload to use the new version.'); });
+                        });
+                    }).catch(() => {});
+                });
+            }
+        }
+
         // bottom-sheet dialogs: drag the handle (or pull down from the top of the content) to close, like the places sheet
         function enableSheetDismiss(modalId, closeFn) {
             const modal = document.getElementById(modalId);

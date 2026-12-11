@@ -1,0 +1,36 @@
+{
+  "name": "Japan Halal Companion",
+  "short_name": "Halal Japan",
+  "description": "Halal food, mosques, prayer times, ingredient scanner and Japanese phrases for Muslim travellers in Japan.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff6f8",
+  "theme_color": "#be123c",
+  "lang": "en",
+  "categories": [
+    "travel",
+    "food"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
